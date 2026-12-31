@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ClientEntry } from "@/components/client-frame";
 import { CodeForm } from "@/components/code-form";
-import { Bone, Loading, noteBox } from "@/components/ui";
+import { Bone, Loading } from "@/components/ui";
 import { showPhone } from "@/lib/phone";
 import { SAMPLE_CODE } from "@/lib/sample-store";
 import { pendingPhone } from "@/lib/session";
@@ -19,7 +19,6 @@ export default function ClientCodePage() {
       <Suspense fallback={<Loading><Bone className="h-52" /></Loading>}>
         <Form />
       </Suspense>
-      <p className={`${noteBox} mt-6`}>Test mode. No code is sent. Use {SAMPLE_CODE}.</p>
     </ClientEntry>
   );
 }
@@ -32,8 +31,8 @@ async function Form() {
       <p className="mb-6 text-sm leading-relaxed text-muted">
         If <strong className="font-semibold whitespace-nowrap text-ink">{showPhone(phone)}</strong> is with a law firm, we sent it a code. No code? Check with your law firm.
       </p>
-      <CodeForm linkId={null} />
-      <Link href="/client" className="mt-1 grid min-h-11 w-full place-items-center text-sm font-semibold underline underline-offset-4">
+      <CodeForm sample={SAMPLE_CODE} linkId={null} />
+      <Link href="/client" className="mt-1 grid min-h-11 w-full place-items-center text-sm font-semibold">
         Use another number
       </Link>
     </>

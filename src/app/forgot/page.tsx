@@ -10,7 +10,7 @@ export default function ForgotPage() {
   return (
     <EntryPage first="Forgot" rest="your password?" note="Enter your email and we will send you a link to choose a new one.">
       <ForgotForm />
-      <Link href="/login" className="mt-4 grid min-h-11 place-items-center text-sm font-semibold underline underline-offset-4">Back to log in</Link>
+      <Link href="/login" className="mt-4 grid min-h-11 place-items-center text-sm font-semibold">Back to log in</Link>
     </EntryPage>
   );
 }

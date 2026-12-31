@@ -10,16 +10,10 @@ import type { CaseStatus, Firm, FirmKind, FirmStatus, MessageStatus, Role } from
 
 export const SAMPLE_CODE = "123456";
 export const SAMPLE_PASSWORD = "sample1234";
-export const SAMPLE_LOGINS = [
-  { who: "Firm admin", email: "adaeze@abc.test" },
-  { who: "Lawyer", email: "femi@abc.test" },
-  { who: "TLS staff", email: "staff@tls.test" },
-];
-export const SAMPLE_PHONES = [
-  { phone: "+2348000000001", who: "one case" },
-  { phone: "+2348000000002", who: "two cases" },
-  { phone: "+2348000000004", who: "two law firms" },
-];
+// Also femi@abc.test (lawyer) and staff@tls.test (TLS staff), with the same password.
+export const SAMPLE_EMAIL = "adaeze@abc.test";
+// 0800 000 0001 has one case, 0002 has two, 0004 is with two law firms.
+export const SAMPLE_PHONE = "0800 000 0002";
 
 export type SampleUser = { id: string; name: string; email: string; password: string; isStaff: boolean };
 export type SampleFirm = Omit<Firm, "logo"> & {

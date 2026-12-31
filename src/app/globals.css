@@ -11,6 +11,8 @@
   --color-sky: #cde1ff;
   --color-lilac: #fddffd;
   --color-mint: #d5fbd8;
+  /* For notices a person should read, such as being logged out. */
+  --color-butter: #fff0bf;
   --color-danger: #a61b1b;
   /* The page you are on, in the black menu. */
   --color-accent: #a9cbff;
@@ -74,6 +76,23 @@
         linear-gradient(0deg, var(--color-ink) 12%, transparent 45%),
         var(--color-ink) url("/wave.webp") 68% center / cover no-repeat;
     }
+  }
+}
+
+/* Short laptop screens: tighter, so the whole form shows without scrolling. */
+@media (width >= 64rem) and (height < 53rem) {
+  .entry {
+    padding-block: 0.75rem;
+  }
+  .entry > header {
+    margin-bottom: 1.25rem;
+  }
+  .entry form,
+  .entry form > div {
+    row-gap: 0.875rem;
+  }
+  .entry label[for] {
+    margin-bottom: 0.375rem;
   }
 }
 

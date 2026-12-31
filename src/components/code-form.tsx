@@ -6,7 +6,7 @@ import { checkCode, resendCode, type CodeState } from "@/lib/client-actions";
 import { safely } from "@/lib/safely";
 import { darkPill } from "./ui";
 
-export function CodeForm({ linkId }: { linkId: string | null }) {
+export function CodeForm({ linkId, sample }: { linkId: string | null; sample: string }) {
   const [code, setCode] = useState("");
   const [state, act, pending] = useActionState<CodeState, FormData | "resend">(
     (previous, input) => safely(input === "resend" ? resendCode(linkId) : checkCode(linkId, previous, input)),
@@ -34,7 +34,7 @@ export function CodeForm({ linkId }: { linkId: string | null }) {
         required
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        placeholder="000000"
+        placeholder={sample}
         aria-invalid={Boolean(state.error)}
         aria-describedby="code-message"
         className="h-16 w-full rounded-2xl border border-line bg-canvas text-center text-3xl font-bold tracking-[0.3em] tabular-nums outline-none placeholder:text-neutral-300 focus:border-ink focus:bg-white aria-invalid:border-danger"
@@ -53,7 +53,7 @@ export function CodeForm({ linkId }: { linkId: string | null }) {
         type="button"
         disabled={pending}
         onClick={() => startTransition(() => act("resend"))}
-        className="mt-3 min-h-11 w-full text-sm font-semibold underline underline-offset-4"
+        className="mt-3 min-h-11 w-full text-sm font-semibold"
       >
         Send a new code
       </button>

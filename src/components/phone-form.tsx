@@ -8,7 +8,7 @@ import { ActionForm } from "./action-form";
 import { field, FormError, label } from "./fields";
 import { darkPill } from "./ui";
 
-export function PhoneForm() {
+export function PhoneForm({ sample }: { sample: string }) {
   const [state, act, pending] = useActionState<CodeState, FormData>((previous, form) => safely(askForCode(previous, form)), {});
   return (
     <ActionForm act={act} className="grid gap-6">
@@ -21,7 +21,7 @@ export function PhoneForm() {
           inputMode="tel"
           autoComplete="tel"
           required
-          placeholder="0803 123 4567"
+          placeholder={sample}
           className={`${field} h-13`}
         />
         <p className="mt-3 text-sm leading-relaxed text-muted">Use the number you gave your law firm.</p>

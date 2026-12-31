@@ -25,6 +25,6 @@ function wave(w, h, { cols, rows, horizon, dot }) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#080808"/><g fill="none" stroke="#fff" stroke-linecap="round">${marks.join("")}</g></svg>`);
 }
 
-const big = await sharp(wave(2000, 1500, { cols: 150, rows: 95, horizon: 0.3, dot: 4.6 })).webp({ quality: 62 }).toFile("public/wave.webp");
+const big = await sharp(wave(2000, 1500, { cols: 150, rows: 95, horizon: 0.3, dot: 4.6 })).resize(1600).webp({ quality: 45 }).toFile("public/wave.webp");
 const small = await sharp(wave(860, 520, { cols: 74, rows: 42, horizon: 0.18, dot: 3.4 })).webp({ quality: 50 }).toFile("public/wave-small.webp");
 console.log(big.size, small.size);

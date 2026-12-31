@@ -26,7 +26,9 @@ export function ActionForm({ act, className, children }: {
   );
 }
 
-export function PasswordField({ isNew = false, title = "Password", name = "password" }: { isNew?: boolean; title?: string; name?: string }) {
+export function PasswordField({ isNew = false, title = "Password", name = "password", placeholder }: {
+  isNew?: boolean; title?: string; name?: string; placeholder?: string;
+}) {
   const [show, setShow] = useState(false);
   return (
     <div>
@@ -38,6 +40,7 @@ export function PasswordField({ isNew = false, title = "Password", name = "passw
           type={show ? "text" : "password"}
           autoComplete={isNew ? "new-password" : "current-password"}
           minLength={isNew ? 10 : undefined}
+          placeholder={placeholder}
           autoCapitalize="none"
           spellCheck={false}
           required

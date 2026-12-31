@@ -77,13 +77,15 @@ export function SignUpForm() {
       </div>
 
       <div ref={(el) => { parts.current[1] = el; }} hidden={step !== 2} className={step === 2 ? "grid gap-6" : ""}>
-        <div>
-          <label htmlFor="name" className={label}>Full name</label>
-          <input id="name" name="name" required maxLength={120} autoComplete="name" className={input} />
-        </div>
-        <div>
-          <label htmlFor="phone" className={label}>Phone number</label>
-          <input id="phone" name="phone" type="tel" required autoComplete="tel" placeholder="0803 123 4567" className={input} />
+        <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
+          <div>
+            <label htmlFor="name" className={label}>Full name</label>
+            <input id="name" name="name" required maxLength={120} autoComplete="name" className={input} />
+          </div>
+          <div>
+            <label htmlFor="phone" className={label}>Phone number</label>
+            <input id="phone" name="phone" type="tel" required autoComplete="tel" placeholder="0803 123 4567" className={input} />
+          </div>
         </div>
         <div>
           <label htmlFor="email" className={label}>Email</label>
