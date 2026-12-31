@@ -1,16 +1,17 @@
 import type { ReactNode } from "react";
+import { EntryFrame } from "./entry-page";
 import { PageTitle, PoweredBy } from "./ui";
 
 /** The frame for a client's login pages. No firm shows, because we do not know theirs yet. */
 export function ClientEntry({ note, children }: { note: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-6 sm:justify-center">
+    <EntryFrame first="See" line="what is happening in your case, any time.">
       <PageTitle first="Hello," note={note}>welcome</PageTitle>
       {children}
-      <div className="mt-auto sm:mt-0">
+      <div className="mt-auto pt-6 lg:mt-0">
         <PoweredBy />
       </div>
-    </main>
+    </EntryFrame>
   );
 }
 

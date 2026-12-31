@@ -1,25 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ClientEntry } from "@/components/client-frame";
 import { CodeForm } from "@/components/code-form";
-import { Bone, FolderCard, Loading, noteBox } from "@/components/ui";
+import { Bone, Loading, noteBox } from "@/components/ui";
 import { showPhone } from "@/lib/phone";
 import { SAMPLE_CODE } from "@/lib/sample-store";
 import { pendingPhone } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Enter your code" };
+export const viewport: Viewport = { themeColor: "#080808" };
 
 // Looks the same for every number, so it never shows whether one is registered.
 export default function ClientCodePage() {
   return (
     <ClientEntry note="Enter the 6 number code from your phone.">
-      <FolderCard tone="sky" title="Your code">
-        <Suspense fallback={<Loading><Bone className="h-52" /></Loading>}>
-          <Form />
-        </Suspense>
-      </FolderCard>
+      <Suspense fallback={<Loading><Bone className="h-52" /></Loading>}>
+        <Form />
+      </Suspense>
       <p className={`${noteBox} mt-6`}>Test mode. No code is sent. Use {SAMPLE_CODE}.</p>
     </ClientEntry>
   );

@@ -7,7 +7,10 @@ import { Bone, Loading, PageTitle } from "./ui";
  * wave is a strip at the top. On a laptop it fills the screen and the panel
  * beside the form.
  */
-export function EntryFrame({ children }: { children: ReactNode }) {
+export function EntryFrame({ first = "Post", line = "an update. Your client sees it on their phone.", children }: {
+  /** The words on the wave panel. The first is in the italic serif. */
+  first?: string; line?: string; children: ReactNode;
+}) {
   return (
     <main className="wave flex min-h-dvh flex-col sm:items-center sm:justify-center sm:p-6">
       <Logo white className="mx-6 mt-8 mb-12 w-52 sm:mx-0 sm:mt-2 sm:mb-8 sm:w-56 lg:hidden" />
@@ -17,7 +20,7 @@ export function EntryFrame({ children }: { children: ReactNode }) {
           <div className="sticky top-3 flex h-full max-h-[calc(100dvh-4.5rem)] flex-col justify-between p-10 text-white">
             <Logo white className="w-56" />
             <p className="max-w-sm text-2xl leading-snug font-semibold text-balance">
-              <span className="font-serif text-[1.2em] font-normal italic">Post</span> an update. Your client sees it on their phone.
+              <span className="font-serif text-[1.2em] font-normal italic">{first}</span> {line}
             </p>
           </div>
         </div>
