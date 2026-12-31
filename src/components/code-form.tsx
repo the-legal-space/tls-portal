@@ -1,12 +1,17 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { checkCode, resendCode, type CodeState } from "@/lib/client-actions";
 import { safely } from "@/lib/safely";
-import { darkPill } from "./ui";
+import { darkPill, lightPill } from "./ui";
 
-export function CodeForm({ linkId, sample }: { linkId: string | null; sample: string }) {
+export function CodeForm({ linkId, sample, canChange = false }: {
+  linkId: string | null; sample: string;
+  /** Only for someone who typed their number. A link in a message belongs to one number. */
+  canChange?: boolean;
+}) {
   const [code, setCode] = useState("");
   const [state, act, pending] = useActionState<CodeState, FormData | "resend">(
     (previous, input) => safely(input === "resend" ? resendCode(linkId) : checkCode(linkId, previous, input)),
@@ -49,14 +54,12 @@ export function CodeForm({ linkId, sample }: { linkId: string | null; sample: st
       <button type="submit" disabled={pending} className={`${darkPill} mt-5 min-h-13 w-full text-base`}>
         {pending ? "Please wait" : "See my case"} <ArrowRight className="size-4" aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => startTransition(() => act("resend"))}
-        className="mt-3 min-h-11 w-full text-sm font-semibold"
-      >
-        Send a new code
-      </button>
+      <div className="mt-3 flex gap-3">
+        <button type="button" disabled={pending} onClick={() => startTransition(() => act("resend"))} className={`${lightPill} min-h-13 flex-1 whitespace-nowrap`}>
+          New code
+        </button>
+        {canChange && <Link href="/client" className={`${lightPill} min-h-13 flex-1 whitespace-nowrap`}>Change number</Link>}
+      </div>
     </form>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ClientEntry } from "@/components/client-frame";
@@ -31,10 +30,7 @@ async function Form() {
       <p className="mb-6 text-sm leading-relaxed text-muted">
         If <strong className="font-semibold whitespace-nowrap text-ink">{showPhone(phone)}</strong> is with a law firm, we sent it a code. No code? Check with your law firm.
       </p>
-      <CodeForm sample={SAMPLE_CODE} linkId={null} />
-      <Link href="/client" className="mt-1 grid min-h-11 w-full place-items-center text-sm font-semibold">
-        Use another number
-      </Link>
+      <CodeForm sample={SAMPLE_CODE} linkId={null} canChange />
     </>
   );
 }
