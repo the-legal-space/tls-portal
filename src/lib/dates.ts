@@ -2,9 +2,16 @@
 const LAGOS = "Africa/Lagos";
 const DAY = 86_400_000;
 
+// Made once. Making one is slow, and these run many times on every page.
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: LAGOS });
+const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: LAGOS });
+const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: LAGOS });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: LAGOS });
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: LAGOS });
+
 /** Today in Lagos as YYYY-MM-DD. */
 export function lagosToday(now = Date.now()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: LAGOS }).format(now);
+  return day.format(now);
 }
 
 /** Whole days from today to a court date. Negative means it has passed. */
@@ -16,20 +23,24 @@ export function daysSince(iso: string, now = Date.now()) {
   return -daysUntil(lagosToday(Date.parse(iso)), now);
 }
 
-export function addDays(day: string, days: number) {
-  return new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10);
+export function addDays(from: string, days: number) {
+  return new Date(Date.parse(from) + days * DAY).toISOString().slice(0, 10);
+}
+
+/** A day that exists, as YYYY-MM-DD. The browser would turn 31 February into 3 March. */
+export function isRealDay(value: string) {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
 /** 4 March 2027 */
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "long", year: "numeric", timeZone: LAGOS,
-  }).format(new Date(value));
+  return fullDate.format(new Date(value));
 }
 
 /** December 2026, from 2026-12 */
 export function formatMonth(month: string) {
-  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: LAGOS }).format(new Date(`${month}-01`));
+  return monthYear.format(new Date(`${month}-01`));
 }
 
 /** 2026-12 plus 1 is 2027-01 */
@@ -40,14 +51,12 @@ export function addMonths(month: string, count: number) {
 
 /** Thursday */
 export function formatWeekday(value: string) {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: LAGOS }).format(new Date(value));
+  return weekday.format(new Date(value));
 }
 
 /** 2:30 pm */
 export function formatTime(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "numeric", minute: "2-digit", hour12: true, timeZone: LAGOS,
-  }).format(new Date(iso));
+  return clock.format(new Date(iso));
 }
 
 export function agoLabel(iso: string, now = Date.now()) {

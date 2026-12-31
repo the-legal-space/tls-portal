@@ -49,7 +49,7 @@ export async function resetPassword(token: string, _: FormState, form: FormData)
   if (problem) return { error: problem };
   const user = store.users.find((u) => u.id === reset.userId)!;
   store.resets.delete(resetHash(token));
-  user.password = hashPassword(password);
+  user.password = await hashPassword(password);
   store.loginTries.delete(user.email);
   // Whoever had the old password is out, on every phone and computer.
   endAllSessions(user.id);

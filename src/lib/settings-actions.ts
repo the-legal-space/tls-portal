@@ -44,13 +44,13 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   const me = await lawyerSession();
   if (!me) return { error: LOGGED_OUT };
   const next = String(form.get("newPassword") ?? "");
-  const result = checkPassword(me.user.email, String(form.get("password") ?? ""));
+  const result = await checkPassword(me.user.email, String(form.get("password") ?? ""));
   if (result === "locked") return { error: LOCKED };
   if (result === "wrong") return { error: "Your current password is not correct." };
   const problem = passwordProblem(next);
   if (problem) return { error: problem };
-  if (passwordMatches(next, me.user.password)) return { error: "Choose a password you are not using now." };
-  me.user.password = hashPassword(next);
+  if (await passwordMatches(next, me.user.password)) return { error: "Choose a password you are not using now." };
+  me.user.password = await hashPassword(next);
   await endOtherSessions(me.user.id);
   log(me.firm.id, me.user.id, "change_password");
   revalidatePath("/profile");

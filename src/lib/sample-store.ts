@@ -1,5 +1,6 @@
 import "server-only";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { CodeRecord } from "./code-limits";
 import type { LoginTries } from "./login-limits";
 import { addDays, lagosToday } from "./dates";
@@ -144,7 +145,7 @@ function build(): Store {
     postedKeys: new Set(), noticesRead: new Map(), codes: new Map(), loginTries: new Map(), resets: new Map(), phoneLogins: new Map(), clientSessions: new Map(), lawyerSessions: new Map(),
   };
 
-  const password = hashPassword(SAMPLE_PASSWORD);
+  const password = hashAtStart(SAMPLE_PASSWORD);
   const person = (id: string, name: string, email: string, isStaff = false) =>
     s.users.push({ id, name, email, password, isStaff });
   const firm = (f: Pick<SampleFirm, "id" | "name" | "contactId" | "status"> & Partial<SampleFirm>, days: number) =>
@@ -242,14 +243,23 @@ export function initialsOf(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 }
 
-export function hashPassword(password: string) {
+const slowHash = promisify<string, Buffer, number, Buffer>(scrypt);
+
+/** Only while the server starts. It stops everything else while it works. */
+export function hashAtStart(password: string) {
   const salt = randomBytes(16);
   return `${salt.toString("hex")}:${scryptSync(password, salt, 32).toString("hex")}`;
 }
 
-export function passwordMatches(password: string, stored: string) {
+/** Slow on purpose, so it runs to the side. Other people's pages must not wait for it. */
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  return `${salt.toString("hex")}:${(await slowHash(password, salt, 32)).toString("hex")}`;
+}
+
+export async function passwordMatches(password: string, stored: string) {
   const [salt, hash] = stored.split(":").map((part) => Buffer.from(part, "hex"));
-  return timingSafeEqual(scryptSync(password, salt, 32), hash);
+  return timingSafeEqual(await slowHash(password, salt, 32), hash);
 }
 
 const shared = globalThis as typeof globalThis & { sampleStore?: Store };

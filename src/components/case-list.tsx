@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { agoLabel, formatDate, untilLabel } from "@/lib/dates";
 import type { CaseRow } from "@/lib/types";
+import { useShowMore } from "./show-more";
 import { darkPill, Detail, Folder, FolderCard, lightPill, Notice, tones, type Tone } from "./ui";
 
 type Filter = "all" | "court" | "quiet" | "concluded";
@@ -25,6 +26,7 @@ export function CaseList({ cases }: { cases: CaseRow[] }) {
   const shown = cases.filter(
     (c) => (current ? current.match(c) : !isOpen(c)) && `${c.title} ${c.clientName}`.toLowerCase().includes(term),
   );
+  const { visible, more } = useShowMore(shown);
 
   return (
     <>
@@ -108,7 +110,7 @@ export function CaseList({ cases }: { cases: CaseRow[] }) {
       ) : (
         <>
           <ul className="grid gap-6 md:grid-cols-2 xl:hidden">
-            {shown.map((c) => <li key={c.id} className="min-w-0"><CaseCard row={c} /></li>)}
+            {visible.map((c) => <li key={c.id} className="min-w-0"><CaseCard row={c} /></li>)}
           </ul>
 
           <div className="overflow-hidden rounded-card border border-line bg-white max-xl:hidden">
@@ -122,10 +124,11 @@ export function CaseList({ cases }: { cases: CaseRow[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {shown.map((c) => <CaseLine key={c.id} row={c} />)}
+                {visible.map((c) => <CaseLine key={c.id} row={c} />)}
               </tbody>
             </table>
           </div>
+          {more}
         </>
       )}
     </>

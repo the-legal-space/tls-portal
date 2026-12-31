@@ -6,11 +6,13 @@ import { useState } from "react";
 import { matchesClient } from "@/lib/find-client";
 import { showPhone } from "@/lib/phone";
 import type { ClientRow } from "@/lib/types";
+import { useShowMore } from "./show-more";
 import { darkPill, FolderCard, lightPill, Notice } from "./ui";
 
 export function ClientList({ clients }: { clients: ClientRow[] }) {
   const [search, setSearch] = useState("");
   const shown = clients.filter((c) => matchesClient(c, search));
+  const { visible, more } = useShowMore(shown);
   return (
     <>
       <div className="mb-6 flex gap-3">
@@ -35,9 +37,10 @@ export function ClientList({ clients }: { clients: ClientRow[] }) {
           Check the spelling, or search with their phone number.
         </Notice>
       ) : (
+        <>
         <FolderCard tone="sky" title={<span aria-live="polite">{shown.length === 1 ? "1 client" : `${shown.length} clients`}</span>} side="A to Z">
           <ul className="-my-6 divide-y divide-line">
-            {shown.map((c) => (
+            {visible.map((c) => (
               <li key={c.id}>
                 <Link href={`/clients/${c.id}`} className="group flex items-center gap-4 py-5">
                   <span className="min-w-0 flex-1 @2xl:grid @2xl:grid-cols-[1.2fr_1fr_1.2fr] @2xl:items-center @2xl:gap-6">
@@ -51,6 +54,8 @@ export function ClientList({ clients }: { clients: ClientRow[] }) {
             ))}
           </ul>
         </FolderCard>
+        {more}
+        </>
       )}
     </>
   );

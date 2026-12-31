@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { lagosToday } from "./dates";
+import { addDays, isRealDay, lagosToday } from "./dates";
 import { product } from "@/config/product";
 import { checkFiles } from "./files";
 import { toNigerianPhone } from "./phone";
@@ -137,10 +137,10 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
   if (!found) return fail("Pick a case first.");
   if (!body) return fail("Write a short update or tap a ready one.");
   if (body.length > 1000) return fail("This update is too long. Make it shorter.");
-  if (courtDate && (!/^\d{4}-\d{2}-\d{2}$/.test(courtDate) || Number.isNaN(Date.parse(courtDate)))) {
-    return fail("Check the court date.");
-  }
+  if (courtDate && !isRealDay(courtDate)) return fail("Check the court date.");
   if (courtDate && courtDate < lagosToday()) return fail("The next court date cannot be in the past.");
+  // Nearly always a typing mistake, such as 2072 for 2027.
+  if (courtDate > addDays(lagosToday(), 5 * 365)) return fail("This court date is more than 5 years away. Check the year.");
   const sound = form.get("voice");
   const voice = sound instanceof File && sound.size > 0 ? sound : null;
   const fileProblem = checkFiles(files);

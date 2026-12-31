@@ -24,7 +24,7 @@ const isEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\
 
 export async function logIn(_: FormState, form: FormData): Promise<FormState> {
   const email = emailOf(form);
-  const result = checkPassword(email, String(form.get("password") ?? ""));
+  const result = await checkPassword(email, String(form.get("password") ?? ""));
   if (result === "locked") return { error: LOCKED };
   // The same answer for a wrong email and a wrong password.
   if (result === "wrong") return { error: "That email or password is not correct." };
@@ -96,9 +96,11 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (!isEmail(email)) return { error: "Check your email address." };
   const problem = passwordProblem(password);
   if (problem) return { error: problem };
+  const hash = await hashPassword(password);
+  // After the wait, so the same form sent twice makes one account.
   if (store.users.some((u) => u.email === email)) return { error: "You cannot sign up with this email. If you have an account, log in." };
 
-  const user = { id: randomUUID(), name, email, password: hashPassword(password), isStaff: false };
+  const user = { id: randomUUID(), name, email, password: hash, isStaff: false };
   const firmId = randomUUID();
   store.users.push(user);
   // Always starts as pending. Only our staff can change that.
@@ -194,11 +196,12 @@ export async function confirmTeam(): Promise<FormState> {
 /** The email, firm and role come from the invite, never from the form. */
 export async function acceptInvite(token: string, _: FormState, form: FormData): Promise<FormState> {
   const invite = openInvite(token);
-  if (!invite) return { error: "This invite does not work any more. Ask your firm's admin for a new one." };
+  const dead = { error: "This invite does not work any more. Ask your firm's admin for a new one." };
+  if (!invite) return dead;
   const password = String(form.get("password") ?? "");
   let user = store.users.find((u) => u.email === invite.email);
   if (user) {
-    const result = checkPassword(user.email, password);
+    const result = await checkPassword(user.email, password);
     if (result === "locked") return { error: LOCKED };
     if (user.isStaff || result === "wrong") return { error: "That password is not correct." };
   } else {
@@ -206,9 +209,13 @@ export async function acceptInvite(token: string, _: FormState, form: FormData):
     if (!name || name.length > 120) return { error: "Enter your full name." };
     const problem = passwordProblem(password);
     if (problem) return { error: problem };
-    user = { id: randomUUID(), name, email: invite.email, password: hashPassword(password), isStaff: false };
+    const hash = await hashPassword(password);
+    // It may have been used or cancelled while we waited.
+    if (!openInvite(token) || store.users.some((u) => u.email === invite.email)) return dead;
+    user = { id: randomUUID(), name, email: invite.email, password: hash, isStaff: false };
     store.users.push(user);
   }
+  if (!openInvite(token)) return dead;
   invite.closed = true;
   const { firmId, role } = invite;
   const joined = { role, lastLoginAt: null, allowedAt: now(), removedAt: null };
