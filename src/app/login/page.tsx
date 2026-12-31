@@ -1,22 +1,27 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EntryPage } from "@/components/entry-page";
 import { LoginForm } from "@/components/login-form";
-import { FolderCard, lightPill, noteBox } from "@/components/ui";
+import { noteBox } from "@/components/ui";
 import { SAMPLE_LOGINS, SAMPLE_PASSWORD } from "@/lib/sample-store";
 
 export const metadata: Metadata = { title: "Log in" };
+export const viewport: Viewport = { themeColor: "#080808" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <EntryPage first="Welcome" rest="back" note="Log in to update your clients.">
       <Suspense><Ended searchParams={searchParams} /></Suspense>
-      <FolderCard tone="rose" title="Lawyer login">
-        <LoginForm />
-      </FolderCard>
-      <Link href="/signup" className={`${lightPill} mt-6 min-h-13 w-full text-center text-balance`}>New here? Sign up your firm or yourself</Link>
-      <Link href="/client" className="mt-2 grid min-h-11 place-items-center text-sm font-semibold underline underline-offset-4">Are you a client? See your case</Link>
+      <LoginForm />
+      <div className="mt-4 grid justify-items-center text-center text-sm">
+        <Link href="/signup" className="flex min-h-11 flex-wrap content-center justify-center gap-x-1.5 text-muted">
+          New here? <span className="font-semibold text-ink underline underline-offset-4">Sign up your firm or yourself</span>
+        </Link>
+        <Link href="/client" className="flex min-h-11 flex-wrap content-center justify-center gap-x-1.5 text-muted">
+          Are you a client? <span className="font-semibold text-ink underline underline-offset-4">See your case</span>
+        </Link>
+      </div>
       <div className={`${noteBox} mt-6`}>
         <p>Test mode. The password for all of these is {SAMPLE_PASSWORD}.</p>
         <ul className="mt-2 grid gap-1">

@@ -19,7 +19,7 @@ export function LoginForm() {
       </div>
       <div>
         <PasswordField />
-        <Link href="/forgot" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Forgot password?</Link>
+        <Link href="/forgot" className="mt-1 ml-auto flex min-h-11 w-fit items-center text-sm font-semibold underline underline-offset-4">Forgot password?</Link>
       </div>
       <FormError>{state.error}</FormError>
       <button type="submit" disabled={pending} className={`${darkPill} min-h-13 w-full text-base`}>

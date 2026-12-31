@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { EntryPage } from "@/components/entry-page";
 import { Bone, lightPill, Loading, Notice } from "@/components/ui";
@@ -8,6 +8,7 @@ import { getMyFirms } from "@/lib/data";
 import { ROLE_LABELS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Choose a firm" };
+export const viewport: Viewport = { themeColor: "#080808" };
 
 export default function FirmsPage() {
   return (

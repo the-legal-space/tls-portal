@@ -1,16 +1,42 @@
 import type { ReactNode } from "react";
 import { Logo } from "./logo";
-import { PageTitle } from "./ui";
+import { Bone, Loading, PageTitle } from "./ui";
 
-/** The frame for pages people see before they are inside a firm. */
-export function EntryPage({ first, rest, note, wide = false, children }: {
-  first: string; rest: ReactNode; note: ReactNode; wide?: boolean; children: ReactNode;
-}) {
+/**
+ * The frame for pages people see before they are inside a firm. On a phone the
+ * wave is a strip at the top. On a laptop it fills the screen and the panel
+ * beside the form.
+ */
+export function EntryFrame({ children }: { children: ReactNode }) {
   return (
-    <main className={`mx-auto flex min-h-dvh flex-col justify-center p-6 ${wide ? "max-w-xl" : "max-w-md"}`}>
-      <Logo className="mb-10 w-56" />
-      <PageTitle first={first} note={note}>{rest}</PageTitle>
-      {children}
+    <main className="wave flex min-h-dvh flex-col sm:items-center sm:justify-center sm:p-6">
+      <Logo white className="mx-6 mt-8 mb-12 w-52 sm:mx-0 sm:mt-2 sm:mb-8 sm:w-56 lg:hidden" />
+      <div className="grid w-full flex-1 rounded-t-[2rem] bg-white sm:max-w-lg sm:flex-none sm:rounded-[2rem] lg:min-h-[42rem] lg:max-w-6xl lg:grid-cols-2 lg:p-3">
+        <div className="mx-auto flex w-full min-w-0 max-w-lg flex-col p-6 pt-8 sm:py-10 lg:justify-center lg:px-10 lg:py-6">{children}</div>
+        <div className="wave wave-panel hidden rounded-3xl lg:block">
+          <div className="sticky top-3 flex h-full max-h-[calc(100dvh-4.5rem)] flex-col justify-between p-10 text-white">
+            <Logo white className="w-56" />
+            <p className="max-w-sm text-2xl leading-snug font-semibold text-balance">
+              <span className="font-serif text-[1.2em] font-normal italic">Post</span> an update. Your client sees it on their phone.
+            </p>
+          </div>
+        </div>
+      </div>
     </main>
   );
+}
+
+export function EntryPage({ first, rest, note, children }: {
+  first: string; rest: ReactNode; note: ReactNode; children?: ReactNode;
+}) {
+  return (
+    <EntryFrame>
+      <PageTitle first={first} note={note}>{rest}</PageTitle>
+      {children}
+    </EntryFrame>
+  );
+}
+
+export function EntryLoading() {
+  return <EntryFrame><Loading><Bone className="h-80" /></Loading></EntryFrame>;
 }
