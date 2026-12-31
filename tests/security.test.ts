@@ -235,6 +235,12 @@ describe("lawyers", () => {
 });
 
 describe("clients", () => {
+  test("nobody can delete a client, not even the firm's admin", async () => {
+    for (const who of [ADMIN_A, LAWYER_A, SHARED]) {
+      await expect(as(who, `delete from clients`)).rejects.toThrow(/permission denied/);
+    }
+  });
+
   test("see only their own case, updates and documents", async () => {
     expect(await as(OTHER, `select id from cases`)).toEqual([{ id: CASE_A2 }]);
     expect(await as(OTHER, `select body from updates`)).toEqual([{ body: "a2" }]);

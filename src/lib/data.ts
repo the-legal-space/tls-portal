@@ -10,7 +10,7 @@ import { firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue,
 import { samplePdf, store, type SampleCase, type SampleFirm } from "./sample-store";
 import { clientSession, lawyerSession, staffSession, userSession, wasLoggedIn } from "./session";
 import type {
-  CaseDocument, CaseRow, ClientCase, ClientCaseRow, FirmApplication, LawyerCase, TeamInvite, TeamMember, Update,
+  CaseDocument, CaseRow, ClientCase, ClientCaseRow, ClientPageInfo, ClientRow, FirmApplication, LawyerCase, TeamInvite, TeamMember, Update,
 } from "./types";
 
 const QUIET_DAYS = 30;
@@ -95,10 +95,44 @@ export async function getCases(): Promise<CaseRow[]> {
   const { firm } = await getLawyer();
   const { empty } = await ready();
   if (empty) return [];
-  // Newest activity first. A new case counts as activity.
-  const mine = store.cases.filter((c) => c.firmId === firm.id);
-  const latest = new Map(mine.map((c) => [c.id, latestUpdate(c.id)?.createdAt ?? c.createdAt]));
-  return mine.map(toRow).sort((a, b) => latest.get(b.id)!.localeCompare(latest.get(a.id)!));
+  return newestFirst(store.cases.filter((c) => c.firmId === firm.id)).map(toRow);
+}
+
+/** Newest activity first. A new case counts as activity. */
+function newestFirst(cases: SampleCase[]) {
+  const latest = new Map(cases.map((c) => [c.id, latestUpdate(c.id)?.createdAt ?? c.createdAt]));
+  return cases.sort((a, b) => latest.get(b.id)!.localeCompare(latest.get(a.id)!));
+}
+
+/** The firm's own clients, A to Z. */
+export async function getClients(): Promise<ClientRow[]> {
+  const { firm } = await getLawyer();
+  const { empty } = await ready();
+  if (empty) return [];
+  return store.clients
+    .filter((c) => c.firmId === firm.id)
+    .map(({ id, name, phone }) => {
+      const cases = store.cases.filter((c) => c.clientId === id).map(toRow);
+      return {
+        id, name, phone,
+        openCases: cases.filter((c) => c.status !== "concluded").length,
+        needUpdate: cases.filter((c) => c.needsUpdate).length,
+        caseTitles: cases.map((c) => c.title),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** One client with all their cases. Every view is logged. */
+export async function getClientPage(clientId: string): Promise<ClientPageInfo | null> {
+  const { user, firm } = await getLawyer();
+  await ready();
+  const found = store.clients.find((c) => c.id === clientId && c.firmId === firm.id);
+  if (!found) return null;
+  store.activity.push({ at: new Date().toISOString(), firmId: firm.id, actor: "lawyer", actorId: user.id, action: "view_client", aboutId: clientId });
+  const cases = newestFirst(store.cases.filter((c) => c.clientId === clientId)).map(toRow);
+  const { id, name, phone, consentedAt } = found;
+  return { id, name, phone, consentedAt, cases: cases.sort((a, b) => Number(a.status === "concluded") - Number(b.status === "concluded")) };
 }
 
 export async function getLawyerCase(caseId: string): Promise<LawyerCase | null> {
@@ -109,6 +143,7 @@ export async function getLawyerCase(caseId: string): Promise<LawyerCase | null> 
   store.activity.push({ at: new Date().toISOString(), firmId: firm.id, actor: "lawyer", actorId: user.id, action: "view_case", caseId });
   return {
     ...toRow(found),
+    clientId: found.clientId,
     clientPhone: clientOf(found).phone,
     updates: updatesOf(caseId, true).map((u) => {
       const { postedBy, removedAt, removedBy, courtDate } = store.updates.find((x) => x.id === u.id)!;
@@ -133,11 +168,7 @@ export async function getCaseToEdit(caseId: string) {
   const found = store.cases.find((c) => c.id === caseId && c.firmId === firm.id);
   if (!found) return null;
   store.activity.push({ at: new Date().toISOString(), firmId: firm.id, actor: "lawyer", actorId: user.id, action: "view_case", caseId });
-  const client = clientOf(found);
-  return {
-    id: found.id, title: found.title, clientName: client.name, clientPhone: client.phone,
-    otherCases: store.cases.filter((c) => c.clientId === client.id && c.id !== caseId).length,
-  };
+  return { id: found.id, title: found.title, clientId: found.clientId, clientName: clientOf(found).name };
 }
 
 /** One phone number can be a client of more than one firm. */

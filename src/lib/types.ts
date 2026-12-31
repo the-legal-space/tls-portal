@@ -83,10 +83,31 @@ export type CaseRow = {
 };
 
 export type LawyerCase = CaseRow & {
+  clientId: string;
   clientPhone: string;
   /** Newest first. */
   updates: LawyerUpdate[];
   documents: CaseDocument[];
+};
+
+/** One person in the firm's client list. */
+export type ClientRow = {
+  id: string;
+  name: string;
+  phone: string;
+  openCases: number;
+  /** Open cases with no update for 30 days or more. */
+  needUpdate: number;
+  /** So a client can be found by the name of a case. */
+  caseTitles: string[];
+};
+export type ClientPageInfo = {
+  id: string;
+  name: string;
+  phone: string;
+  consentedAt: string;
+  /** Open ones first, then the newest activity. */
+  cases: CaseRow[];
 };
 
 export type ClientCaseRow = Pick<CaseRow, "id" | "title" | "status" | "lastUpdate" | "nextCourtDate">;

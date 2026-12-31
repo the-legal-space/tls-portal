@@ -17,38 +17,93 @@ import { MAX_SECONDS, MAX_VOICE_BYTES, voiceType } from "./voice";
 const LOGGED_OUT = "You have been logged out. Log in and try again.";
 const now = () => new Date().toISOString();
 
-export type CreateState = { status: "idle" } | { status: "error"; message: string } | { status: "created"; caseId: string };
+export type CreateState =
+  | { status: "idle" }
+  | {
+    status: "error"; message: string;
+    /** A client who is already saved and looks like this one. */
+    match?: { id: string; name: string; phone: string };
+    /** Same name, new number. The lawyer must say it is another person. */
+    askIfOther?: boolean;
+  }
+  | { status: "created"; caseId?: string; clientId: string };
 
+type CreateError = Extract<CreateState, { status: "error" }>;
+type Me = NonNullable<Awaited<ReturnType<typeof lawyerSession>>>;
+
+/** Checks a new client's details. The same person must never be saved twice. Nothing is saved here. */
+function readClient(me: Me, form: FormData): CreateError | { name: string; phone: string; saved?: (typeof store.clients)[number] } {
+  const fail = (message: string, more?: Partial<CreateError>): CreateError => ({ status: "error", message, ...more });
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const phone = toNigerianPhone(String(form.get("phone") ?? ""));
+  if (!name || name.length > 120) return fail("Enter the client's name.");
+  if (!phone) return fail("Enter a Nigerian phone number, such as 0803 123 4567.");
+  const mine = store.clients.filter((c) => c.firmId === me.firm.id);
+  const match = (c: (typeof mine)[number]) => ({ id: c.id, name: c.name, phone: c.phone });
+  const saved = mine.find((c) => c.phone === phone);
+  if (saved && saved.name.toLowerCase() !== name.toLowerCase()) {
+    return fail(`This number is already saved for ${saved.name}. Check the number or use that client.`, { match: match(saved) });
+  }
+  if (form.get("consent") !== "yes") return fail("Tick the box once the client has agreed to get messages.");
+  const twin = mine.find((c) => c.name.toLowerCase() === name.toLowerCase());
+  if (!saved && twin && form.get("other") !== "yes") {
+    return fail(`You already have a client called ${twin.name}, with another number.`, { match: match(twin), askIfOther: true });
+  }
+  return { name, phone, saved };
+}
+
+function saveClient(me: Me, { name, phone }: { name: string; phone: string }) {
+  const client = { id: randomUUID(), firmId: me.firm.id, name, phone, consentedAt: now() };
+  store.clients.push(client);
+  store.activity.push({ at: now(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "add_client", aboutId: client.id });
+  return client;
+}
+
+/** A client with no case yet. */
+export async function createClient(_: CreateState, form: FormData): Promise<CreateState> {
+  const me = await lawyerSession();
+  if (!me) return { status: "error", message: LOGGED_OUT };
+  const read = readClient(me, form);
+  if ("status" in read) return read;
+  if (read.saved) {
+    const { id, name, phone } = read.saved;
+    return { status: "error", message: `${name} is already one of your clients.`, match: { id, name, phone } };
+  }
+  const client = saveClient(me, read);
+  revalidatePath("/", "layout");
+  return { status: "created", clientId: client.id };
+}
+
+/** For a client who is already saved (clientId), or for a new one. */
 export async function createCase(_: CreateState, form: FormData): Promise<CreateState> {
   const fail = (message: string): CreateState => ({ status: "error", message });
   const me = await lawyerSession();
   if (!me) return fail(LOGGED_OUT);
   const firmId = me.firm.id;
 
-  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
   const title = String(form.get("title") ?? "").trim().replace(/\s+/g, " ");
-  const phone = toNigerianPhone(String(form.get("phone") ?? ""));
-  if (!name || name.length > 120) return fail("Enter the client's name.");
-  if (!phone) return fail("Enter a Nigerian phone number, such as 0803 123 4567.");
-  if (!title || title.length > 200) return fail("Enter the case name.");
-  if (form.get("consent") !== "yes") return fail("Tick the box once the client has agreed to get messages.");
-
-  let client = store.clients.find((c) => c.firmId === firmId && c.phone === phone);
-  if (client && client.name.toLowerCase() !== name.toLowerCase()) {
-    return fail(`This number is already saved for ${client.name}. Check the number or use that name.`);
+  const picked = form.get("clientId");
+  let client: (typeof store.clients)[number] | undefined;
+  let fresh: { name: string; phone: string } | null = null;
+  if (picked !== null) {
+    client = store.clients.find((c) => c.id === picked && c.firmId === firmId);
+    if (!client) return fail("Pick a client first.");
+  } else {
+    const read = readClient(me, form);
+    if ("status" in read) return read;
+    client = read.saved;
+    fresh = read;
   }
+  if (!title || title.length > 200) return fail("Enter the case name.");
   if (client && store.cases.some((c) => c.clientId === client!.id && c.title.toLowerCase() === title.toLowerCase())) {
     return fail("This client already has a case with that name.");
   }
-  if (!client) {
-    client = { id: randomUUID(), firmId, name, phone, consentedAt: now() };
-    store.clients.push(client);
-  }
+  client ??= saveClient(me, fresh!);
   const caseId = randomUUID();
   store.cases.push({ id: caseId, firmId, clientId: client.id, title, status: "active", createdAt: now(), nextCourtDate: null });
   store.activity.push({ at: now(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "add_case", caseId });
   revalidatePath("/", "layout");
-  return { status: "created", caseId };
+  return { status: "created", caseId, clientId: client.id };
 }
 
 export async function setCaseStatus(caseId: string, status: CaseStatus): Promise<{ error?: string }> {

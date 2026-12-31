@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowLeftRight, ChevronLeft, ChevronRight, Coins, FolderPlus, LayoutGrid, LogOut, Menu, Send, Settings, ShieldCheck,
+  ArrowLeftRight, ChevronLeft, ChevronRight, Coins, ContactRound, FolderPlus, LayoutGrid, LogOut, Menu, Send, Settings, ShieldCheck,
   UsersRound, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +16,7 @@ type Item = { href: string; label: string; icon: LucideIcon; count?: number; cou
 const cases = { href: "/cases", label: "Cases", icon: LayoutGrid };
 const post = { href: "/post", label: "Post update", icon: Send };
 const add = { href: "/cases/new", label: "New case", icon: FolderPlus };
+const clients = { href: "/clients", label: "Clients", icon: ContactRound };
 
 const rememberSize = (small: boolean) => {
   document.cookie = `nav=${small ? "small" : "wide"}; path=/; max-age=31536000; samesite=lax`;
@@ -27,13 +28,13 @@ const rememberSize = (small: boolean) => {
  */
 export function LawyerNav({ team, admin, manyFirms, needUpdate, small: startSmall }: Pick<MenuInfo, "team" | "admin" | "manyFirms" | "needUpdate" | "small">) {
   const path = usePathname();
-  const active = (href: string) => (href === "/cases" ? path.startsWith("/cases") && path !== add.href : path === href);
+  const active = (href: string) => (href === "/cases" ? path.startsWith("/cases") && path !== add.href : path === href || path.startsWith(`${href}/`));
   const [small, setSmall] = useState(startSmall);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
 
   const groups: { title: string; items: Item[] }[] = [
-    { title: "Overview", items: [{ ...cases, count: needUpdate, countLabel: needUpdate === 1 ? "needs an update" : "need an update" }, post, add] },
+    { title: "Overview", items: [{ ...cases, count: needUpdate, countLabel: needUpdate === 1 ? "needs an update" : "need an update" }, post, add, clients] },
     {
       title: "Your firm",
       items: [
@@ -149,8 +150,8 @@ export function LawyerNav({ team, admin, manyFirms, needUpdate, small: startSmal
         aria-label="Main"
         className="fixed inset-x-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-20 rounded-card bg-ink p-2 text-white shadow-xl md:hidden"
       >
-        <ul className="grid grid-cols-4">
-          {[cases, { ...post, label: "Post" }, add].map(({ href, label, icon: Icon }) => (
+        <ul className="grid grid-cols-5">
+          {[cases, { ...post, label: "Post" }, add, clients].map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link href={href} aria-current={active(href) ? "page" : undefined} className={`${tab} ${active(href) ? "text-accent" : "text-white/70"}`}>
                 {active(href) && <span className="absolute -top-2 h-1 w-8 rounded-b-full bg-accent" aria-hidden="true" />}

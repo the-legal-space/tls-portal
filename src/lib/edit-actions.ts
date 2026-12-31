@@ -12,23 +12,38 @@ import { lawyerSession } from "./session";
 const LOGGED_OUT = "You have been logged out. Log in and try again.";
 const clean = (form: FormData, name: string) => String(form.get(name) ?? "").trim().replace(/\s+/g, " ");
 
-/** The case name and the client's details, saved together or not at all. */
+/** Only the case name. The client's details are changed on the client's own page. */
 export async function editCase(caseId: string, _: FormState, form: FormData): Promise<FormState> {
   const me = await lawyerSession();
   if (!me) return { error: LOGGED_OUT };
   const found = store.cases.find((c) => c.id === caseId && c.firmId === me.firm.id);
   if (!found) return { error: "We could not find this case." };
-  const client = store.clients.find((c) => c.id === found.clientId)!;
-
   const title = clean(form, "title");
-  const name = clean(form, "name");
-  const phone = toNigerianPhone(clean(form, "phone"));
   if (!title || title.length > 200) return { error: "Enter the case name." };
-  if (!name || name.length > 120) return { error: "Enter the client's name." };
-  if (!phone) return { error: "Enter a Nigerian phone number, such as 0803 123 4567." };
-  if (store.cases.some((c) => c.id !== caseId && c.clientId === client.id && c.title.toLowerCase() === title.toLowerCase())) {
+  if (store.cases.some((c) => c.id !== caseId && c.clientId === found.clientId && c.title.toLowerCase() === title.toLowerCase())) {
     return { error: "This client already has a case with that name." };
   }
+  if (title !== found.title) {
+    found.title = title;
+    store.activity.push({
+      at: new Date().toISOString(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "edit_case", caseId,
+    });
+    revalidatePath("/", "layout");
+  }
+  return { done: "Saved." };
+}
+
+/** Changes the client on all their cases with this firm. There is no way to delete a client. */
+export async function editClient(clientId: string, _: FormState, form: FormData): Promise<FormState> {
+  const me = await lawyerSession();
+  if (!me) return { error: LOGGED_OUT };
+  const client = store.clients.find((c) => c.id === clientId && c.firmId === me.firm.id);
+  if (!client) return { error: "We could not find this client." };
+
+  const name = clean(form, "name");
+  const phone = toNigerianPhone(clean(form, "phone"));
+  if (!name || name.length > 120) return { error: "Enter the client's name." };
+  if (!phone) return { error: "Enter a Nigerian phone number, such as 0803 123 4567." };
   const newPhone = phone !== client.phone;
   if (newPhone) {
     const other = store.clients.find((c) => c.firmId === me.firm.id && c.phone === phone);
@@ -38,9 +53,8 @@ export async function editCase(caseId: string, _: FormState, form: FormData): Pr
   }
 
   const at = new Date().toISOString();
-  const log = (action: "edit_case" | "edit_client" | "change_client_phone") =>
-    store.activity.push({ at, firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action, caseId, aboutId: client.id });
-  if (title !== found.title) { found.title = title; log("edit_case"); }
+  const log = (action: "edit_client" | "change_client_phone") =>
+    store.activity.push({ at, firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action, aboutId: clientId });
   if (name !== client.name) { client.name = name; log("edit_client"); }
   if (newPhone) {
     // The old number is shut out at once, because every page looks the number up again.

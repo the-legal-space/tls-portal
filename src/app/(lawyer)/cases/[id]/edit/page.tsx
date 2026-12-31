@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Edit case" };
 export default function EditCasePage({ params }: PageProps<"/cases/[id]/edit">) {
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <PageTitle first="Edit" note="Fix the case name or the client's details.">this case</PageTitle>
-      <Suspense fallback={<Loading><Bone className="h-32" /><Bone className="mt-6 h-64" /></Loading>}>
+      <PageTitle first="Edit" note="Fix the case name.">this case</PageTitle>
+      <Suspense fallback={<Loading><Bone className="h-48" /></Loading>}>
         <Form params={params} />
       </Suspense>
     </div>

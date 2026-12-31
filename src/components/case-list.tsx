@@ -133,7 +133,7 @@ export function CaseList({ cases }: { cases: CaseRow[] }) {
 }
 
 /** One case on a phone or tablet. Its status is the folder tab. */
-function CaseCard({ row: c }: { row: CaseRow }) {
+export function CaseCard({ row: c }: { row: CaseRow }) {
   const { tone, label, icon: Icon } = statusOf(c);
   return (
     <FolderCard fill tone={tone} title={label} side={<Icon className="size-4" aria-hidden="true" />}>

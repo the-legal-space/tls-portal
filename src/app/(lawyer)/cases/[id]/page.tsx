@@ -44,7 +44,9 @@ async function CaseView({ params }: Pick<PageProps<"/cases/[id]">, "params">) {
       <header className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight break-words">{found.title}</h1>
-          <p className="mt-2 text-sm text-muted">{found.clientName}</p>
+          <Link href={`/clients/${found.clientId}`} className="mt-1 inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">
+            {found.clientName}
+          </Link>
         </div>
         <Link href={`/post?case=${found.id}`} className={`${darkPill} shrink-0`}>
           Post update <Send className="size-3.5" aria-hidden="true" />
@@ -67,7 +69,7 @@ async function CaseView({ params }: Pick<PageProps<"/cases/[id]">, "params">) {
                 Call client <Phone className="size-4" aria-hidden="true" />
               </a>
               <Link href={`/cases/${found.id}/edit`} className={`${lightPill} w-full`}>
-                Edit details <Pencil className="size-4" aria-hidden="true" />
+                Edit case name <Pencil className="size-4" aria-hidden="true" />
               </Link>
             </div>
           </FolderCard>

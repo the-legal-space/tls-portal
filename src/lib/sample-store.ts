@@ -103,7 +103,7 @@ type Activity = {
     | "view_case" | "view_document" | "add_case" | "post_update" | "change_status"
     | "log_in" | "invite" | "cancel_invite" | "join" | "remove_member" | "restore_member" | "check_team"
     | "play_voice" | "delete_voice" | "sign_up" | "change_name" | "change_password" | "end_sessions" | "change_look" | "reset_password"
-    | "edit_case" | "edit_client" | "change_client_phone" | "edit_update" | "remove_update" | "approve_firm" | "decline_firm";
+    | "edit_case" | "edit_client" | "add_client" | "view_client" | "change_client_phone" | "edit_update" | "remove_update" | "approve_firm" | "decline_firm";
   caseId?: string;
   documentId?: string;
   voiceId?: string;
