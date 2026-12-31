@@ -1,0 +1,76 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { sendCode, tryProblem } from "./code-limits";
+import { toNigerianPhone } from "./phone";
+import { SAMPLE_CODE, store } from "./sample-store";
+import { pendingPhone, rememberPhone, signInClient } from "./session";
+
+// How a client logs in: with the link in a message, or with their phone number.
+// Both use the same code and the same limits, counted for each phone number.
+// Nothing here may show whether a phone number or a link is real.
+
+export type CodeState = { error?: string; notice?: string };
+
+const START_AGAIN = "This took too long. Go back and enter your phone number again.";
+const LIMIT = "You have asked for too many codes. Try again in an hour.";
+
+/** `linkId` is null when the client typed their phone number. */
+async function whoIsAsking(linkId: string | null) {
+  if (linkId === null) {
+    const phone = await pendingPhone();
+    return phone && { key: phone, phone };
+  }
+  const found = store.cases.find((c) => c.id === linkId);
+  const phone = found && store.clients.find((c) => c.id === found.clientId)!.phone;
+  // A made up link has limits too, so it behaves like a real one.
+  return { key: phone ?? `link:${String(linkId).slice(0, 100)}`, phone: phone ?? null };
+}
+
+export async function askForCode(_: CodeState, form: FormData): Promise<CodeState> {
+  const phone = toNigerianPhone(String(form.get("phone") ?? ""));
+  if (!phone) return { error: "Enter a Nigerian phone number, such as 0803 123 4567." };
+  const result = sendCode(store.codes.get(phone), Date.now());
+  if (!("stop" in result)) store.codes.set(phone, result);
+  else if (result.stop === "limit") return { error: LIMIT };
+  // Asked again within a minute: the last code still works, so carry on.
+  await rememberPhone(phone);
+  redirect("/client/code");
+}
+
+export async function checkCode(linkId: string | null, _: CodeState, form: FormData): Promise<CodeState> {
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  if (code.length !== 6) return { error: "Enter all 6 numbers." };
+  const who = await whoIsAsking(linkId);
+  if (!who) return { error: START_AGAIN };
+
+  const now = Date.now();
+  const sent = store.codes.get(who.key) ?? { sentAt: now, tries: 0, sends: [now] };
+  store.codes.set(who.key, sent);
+  const problem = tryProblem(sent, now);
+  if (problem) return { error: problem };
+  sent.tries += 1;
+
+  // A number or link we do not know gives the same answer as a wrong code.
+  const known = who.phone !== null && store.clients.some((c) => c.phone === who.phone);
+  if (!known || code !== SAMPLE_CODE) return { error: "That code is not correct. Try again." };
+
+  store.codes.delete(who.key);
+  await signInClient(who.phone!);
+  if (linkId !== null) redirect(`/c/${linkId}`);
+  // A client with one case goes straight to it.
+  const mine = store.clients.filter((c) => c.phone === who.phone).map((c) => c.id);
+  const cases = store.cases.filter((c) => mine.includes(c.clientId));
+  redirect(mine.length === 1 && cases.length === 1 ? `/c/${cases[0].id}` : "/client/cases");
+}
+
+export async function resendCode(linkId: string | null): Promise<CodeState> {
+  const who = await whoIsAsking(linkId);
+  if (!who) return { error: START_AGAIN };
+  const result = sendCode(store.codes.get(who.key), Date.now());
+  if ("stop" in result) {
+    return { error: result.stop === "wait" ? "Please wait a minute before you ask for another code." : LIMIT };
+  }
+  store.codes.set(who.key, result);
+  return { notice: linkId === null ? "If this number is with a law firm, we sent a new code." : "We sent a new code to your phone." };
+}

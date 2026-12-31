@@ -1,0 +1,360 @@
+import "server-only";
+import { headers } from "next/headers";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { product } from "@/config/product";
+import { creditBalance } from "./credits";
+import { addDays, addMonths, daysSince, daysUntil, lagosToday } from "./dates";
+import { loginButtonCode } from "./login-button";
+import { firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
+import { samplePdf, store, type SampleCase, type SampleFirm } from "./sample-store";
+import { clientSession, lawyerSession, staffSession, userSession, wasLoggedIn } from "./session";
+import type {
+  CaseDocument, CaseRow, ClientCase, ClientCaseRow, FirmApplication, LawyerCase, TeamInvite, TeamMember, Update,
+} from "./types";
+
+const QUIET_DAYS = 30;
+const SOON_DAYS = 7;
+
+/**
+ * Lets us look at the loading, empty and error states on purpose:
+ * SAMPLE_STATE=slow npm run dev (or empty, or error).
+ */
+export async function ready() {
+  await connection();
+  const state = process.env.SAMPLE_STATE;
+  if (state === "slow") await new Promise((r) => setTimeout(r, 4000));
+  if (state === "error") throw new Error("Sample error");
+  return { empty: state === "empty" };
+}
+
+export const clientOf = (c: SampleCase) => store.clients.find((x) => x.id === c.clientId)!;
+
+/** Only what a client may know about the firm. */
+const publicFirm = (id: string) => {
+  const { name, initials, colour, logo } = firmOf(id);
+  return { id, name, initials, colour, logo: logo && `/logo/${logo.id}` };
+};
+
+const upcoming = (c: SampleCase) =>
+  c.status !== "concluded" && c.nextCourtDate && daysUntil(c.nextCourtDate) >= 0 ? c.nextCourtDate : null;
+
+/** Files and voice notes go away with their update. */
+const isRemoved = (updateId: string | null) => store.updates.some((u) => u.id === updateId && u.removedAt);
+
+/** What the client may see now. */
+const latestUpdate = (caseId: string) => store.updates.find((u) => u.caseId === caseId && !u.removedAt);
+
+const documentsOf = (caseId: string): CaseDocument[] =>
+  store.documents
+    .filter((d) => d.caseId === caseId && !isRemoved(d.updateId))
+    .map(({ id, name, createdAt }) => ({ id, name, createdAt }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+/** Removed ones only for the firm's own record. Never pass true on a client page. */
+const updatesOf = (caseId: string, withRemoved = false): Update[] =>
+  store.updates
+    .filter((u) => u.caseId === caseId && (withRemoved || !u.removedAt))
+    .map(({ id, body, createdAt, editedAt }) => ({
+      id, body, createdAt, editedAt: editedAt ?? null,
+      files: store.documents.filter((d) => d.updateId === id).map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt })),
+      voice: voiceOf(id),
+    }));
+
+const voiceOf = (updateId: string) => {
+  const found = store.voices.find((v) => v.updateId === updateId && v.bytes);
+  return found ? { id: found.id, seconds: found.seconds } : null;
+};
+
+export function toRow(c: SampleCase): CaseRow {
+  const last = latestUpdate(c.id);
+  const court = upcoming(c);
+  return {
+    id: c.id,
+    title: c.title,
+    clientName: clientOf(c).name,
+    status: c.status,
+    lastUpdate: last ? { body: last.body, createdAt: last.createdAt } : null,
+    nextCourtDate: court,
+    needsUpdate: c.status === "active" && daysSince(last?.createdAt ?? c.createdAt) >= QUIET_DAYS,
+    courtSoon: court !== null && daysUntil(court) <= SOON_DAYS,
+  };
+}
+
+/** Every lawyer page starts here. Sends anyone who is not signed in to the login page. */
+export async function getLawyer() {
+  const session = await lawyerSession();
+  if (session) return session;
+  const person = await userSession();
+  if (person?.user.isStaff) redirect("/admin");
+  if (person?.firmId && firmOf(person.firmId).status !== "approved") redirect("/waiting");
+  redirect(await wasLoggedIn() ? "/login?ended=1" : "/login");
+}
+
+export async function getCases(): Promise<CaseRow[]> {
+  const { firm } = await getLawyer();
+  const { empty } = await ready();
+  if (empty) return [];
+  // Newest activity first. A new case counts as activity.
+  const mine = store.cases.filter((c) => c.firmId === firm.id);
+  const latest = new Map(mine.map((c) => [c.id, latestUpdate(c.id)?.createdAt ?? c.createdAt]));
+  return mine.map(toRow).sort((a, b) => latest.get(b.id)!.localeCompare(latest.get(a.id)!));
+}
+
+export async function getLawyerCase(caseId: string): Promise<LawyerCase | null> {
+  const { user, firm, member } = await getLawyer();
+  await ready();
+  const found = store.cases.find((c) => c.id === caseId && c.firmId === firm.id);
+  if (!found) return null;
+  store.activity.push({ at: new Date().toISOString(), firmId: firm.id, actor: "lawyer", actorId: user.id, action: "view_case", caseId });
+  return {
+    ...toRow(found),
+    clientPhone: clientOf(found).phone,
+    updates: updatesOf(caseId, true).map((u) => {
+      const { postedBy, removedAt, removedBy, courtDate } = store.updates.find((x) => x.id === u.id)!;
+      return {
+        ...u,
+        postedBy: userOf(postedBy).name,
+        messageStatus: store.messages.find((m) => m.updateId === u.id)?.status ?? null,
+        voiceDeleted: store.voices.some((v) => v.updateId === u.id && !v.bytes),
+        canDeleteVoice: u.voice !== null && !removedAt && (postedBy === user.id || member.role === "admin"),
+        canEdit: !removedAt && (postedBy === user.id || member.role === "admin"),
+        removed: removedAt ? { at: removedAt, by: userOf(removedBy!).name } : null,
+        setCourtDate: courtDate !== undefined && courtDate === found.nextCourtDate,
+      };
+    }),
+    documents: documentsOf(caseId),
+  };
+}
+
+export async function getCaseToEdit(caseId: string) {
+  const { user, firm } = await getLawyer();
+  await ready();
+  const found = store.cases.find((c) => c.id === caseId && c.firmId === firm.id);
+  if (!found) return null;
+  store.activity.push({ at: new Date().toISOString(), firmId: firm.id, actor: "lawyer", actorId: user.id, action: "view_case", caseId });
+  const client = clientOf(found);
+  return {
+    id: found.id, title: found.title, clientName: client.name, clientPhone: client.phone,
+    otherCases: store.cases.filter((c) => c.clientId === client.id && c.id !== caseId).length,
+  };
+}
+
+/** One phone number can be a client of more than one firm. */
+const clientsOf = (phone: string) => store.clients.filter((c) => c.phone === phone);
+
+/** One firm's cases for this client, or the firms to pick from. Never two firms' cases together. */
+export async function getClientHome(firmId: string | null) {
+  const session = await clientSession();
+  if (!session) redirect("/client");
+  const { empty } = await ready();
+  const mine = clientsOf(session.phone);
+  const client = mine.find((c) => c.firmId === firmId) ?? (mine.length === 1 ? mine[0] : null);
+  if (!client) return { kind: "firms" as const, name: mine[0].name, firms: mine.map((c) => publicFirm(c.firmId)) };
+  const open = (c: ClientCaseRow) => Number(c.status !== "concluded");
+  const cases = store.cases
+    .filter((c) => c.clientId === client.id && !empty)
+    .map((c): ClientCaseRow => {
+      const { id, title, status, lastUpdate, nextCourtDate } = toRow(c);
+      return { id, title, status, lastUpdate, nextCourtDate };
+    })
+    // Concluded ones last, then the newest update first.
+    .sort((a, b) => open(b) - open(a) || (b.lastUpdate?.createdAt ?? "").localeCompare(a.lastUpdate?.createdAt ?? ""));
+  return { kind: "cases" as const, name: client.name, firm: publicFirm(client.firmId), manyFirms: mine.length > 1, cases };
+}
+
+/** The case, only if this phone is signed in and the case belongs to its owner. */
+export async function getClientCase(caseId: string): Promise<ClientCase | null> {
+  const session = await clientSession();
+  if (!session) return null;
+  const { empty } = await ready();
+  const found = store.cases.find((c) => c.id === caseId && clientOf(c).phone === session.phone);
+  if (!found) return null;
+  store.activity.push({ at: new Date().toISOString(), firmId: found.firmId, actor: "client", actorId: found.clientId, action: "view_case", caseId });
+  const mine = clientsOf(session.phone);
+  const firmCases = store.cases.filter((c) => c.clientId === found.clientId).length;
+  return {
+    back: firmCases > 1
+      ? { href: `/client/cases?firm=${found.firmId}`, label: "All your cases" }
+      : mine.length > 1 ? { href: "/client/cases", label: "Your law firms" } : null,
+    id: found.id,
+    title: found.title,
+    clientName: clientOf(found).name,
+    status: found.status,
+    firm: publicFirm(found.firmId),
+    updates: empty ? [] : updatesOf(caseId),
+    nextCourtDate: empty ? null : upcoming(found),
+    documents: empty ? [] : documentsOf(caseId),
+  };
+}
+
+/** Who is asking, only if they are the firm's lawyer or the client on that case. A client loses a removed update. */
+async function whoCanOpen(caseId: string, updateId: string | null) {
+  const [lawyer, client] = await Promise.all([lawyerSession(), clientSession()]);
+  const owner = store.cases.find((c) => c.id === caseId);
+  if (!owner) return null;
+  const asLawyer = lawyer?.firm.id === owner.firmId ? lawyer.user.id : null;
+  const asClient = !isRemoved(updateId) && client?.phone === clientOf(owner).phone ? owner.clientId : null;
+  const actorId = asLawyer ?? asClient;
+  if (!actorId) return null;
+  return { firmId: owner.firmId, actor: asLawyer ? ("lawyer" as const) : ("client" as const), actorId, caseId };
+}
+
+/** A voice note, with the same rules as a file. `log` is false for the later parts of one play. */
+export async function openVoice(id: string, log: boolean) {
+  const voice = store.voices.find((v) => v.id === id);
+  const who = await whoCanOpen(voice?.caseId ?? "", voice?.updateId ?? null);
+  if (!voice?.bytes || !who) return null;
+  if (log) store.activity.push({ at: new Date().toISOString(), ...who, action: "play_voice", voiceId: id });
+  return { type: voice.type, bytes: voice.bytes };
+}
+
+/** Every view is logged. */
+export async function openDocument(id: string) {
+  const doc = store.documents.find((d) => d.id === id);
+  const who = await whoCanOpen(doc?.caseId ?? "", doc?.updateId ?? null);
+  if (!doc || !who) return null;
+  store.activity.push({ at: new Date().toISOString(), ...who, action: "view_document", documentId: id });
+  return { name: doc.name, bytes: doc.bytes ?? samplePdf(doc.name) };
+}
+
+export const myFirms = (userId: string) =>
+  store.members
+    .filter((m) => m.userId === userId && memberState(m) === "active" && firmOf(m.firmId).status === "approved")
+    .map((m) => ({ ...publicFirm(m.firmId), role: m.role }));
+
+export async function getMyFirms() {
+  const session = await userSession();
+  if (!session) redirect("/login");
+  return myFirms(session.user.id);
+}
+
+/** Admins only. Anyone else in the firm goes back to their cases. */
+export async function getTeam() {
+  const { user, firm, member } = await getLawyer();
+  if (member.role !== "admin" || firm.kind !== "firm") redirect("/cases");
+  await ready();
+  const members: TeamMember[] = store.members
+    .filter((m) => m.firmId === firm.id)
+    .map((m) => {
+      const { name, email } = userOf(m.userId);
+      return {
+        userId: m.userId, name, email, role: m.role, state: memberState(m),
+        lastLoginAt: m.lastLoginAt, removedAt: m.removedAt, isYou: m.userId === user.id,
+      };
+    });
+  const invites: TeamInvite[] = store.invites
+    .filter((i) => i.firmId === firm.id && openInvite(i.token))
+    .map((i) => ({ id: i.id, email: i.email, role: i.role, expiresAt: new Date(i.expiresAt).toISOString(), link: `/invite/${i.token}` }));
+  return {
+    firmName: firm.name, members, invites, checkDue: teamCheckDue(firm.teamCheckedAt),
+    pauseDays: PAUSE_DAYS, inviteDays: INVITE_DAYS,
+  };
+}
+
+/** A reminder on the case list, for admins with others on the team. */
+export async function isTeamCheckDue() {
+  const { firm, member } = await getLawyer();
+  const others = store.members.some((m) => m.firmId === firm.id && m.userId !== member.userId && !m.removedAt);
+  return member.role === "admin" && others && teamCheckDue(firm.teamCheckedAt);
+}
+
+/** Null for a used, cancelled, expired or made up link. They all look the same. */
+export async function getInvite(token: string) {
+  await connection();
+  const invite = openInvite(token);
+  if (!invite) return null;
+  return {
+    email: invite.email, role: invite.role, firmName: firmOf(invite.firmId).name,
+    hasAccount: store.users.some((u) => u.email === invite.email),
+  };
+}
+
+export async function getWaiting() {
+  const session = await userSession();
+  if (!session?.firmId) redirect("/login");
+  const { name, status, declineReason } = firmOf(session.firmId);
+  if (status === "approved") redirect("/cases");
+  return { personName: session.user.name, firmName: name, status, declineReason };
+}
+
+/** For our own staff. Holds what the firm told us, and never any case. */
+export async function getApplications(): Promise<FirmApplication[]> {
+  if (!(await staffSession())) redirect("/login");
+  const { empty } = await ready();
+  if (empty) return [];
+  const plain = (n: string | null) => (n ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return store.firms
+    .map((f) => {
+      const contact = userOf(f.contactId);
+      return {
+        id: f.id, name: f.name, kind: f.kind, status: f.status,
+        contactName: contact.name, contactEmail: contact.email, contactPhone: f.contactPhone,
+        cacNumber: f.cacNumber, enrolmentNumber: f.enrolmentNumber,
+        createdAt: f.createdAt, decidedAt: f.decidedAt,
+        decidedBy: f.decidedBy ? userOf(f.decidedBy).name : null, declineReason: f.declineReason,
+        sameNumberAs: store.firms
+          .filter((o) => o.id !== f.id && (
+            (f.cacNumber && plain(o.cacNumber) === plain(f.cacNumber)) || plain(o.enrolmentNumber) === plain(f.enrolmentNumber)
+          ))
+          .map((o) => o.name),
+      };
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function getCredits() {
+  const { firm } = await getLawyer();
+  const { empty } = await ready();
+  return creditsOf(firm, empty);
+}
+
+/** One update uses one credit, or more with a voice note. Months follow Lagos time. */
+export function creditsOf(firm: SampleFirm, empty = false) {
+  const mine = new Set(store.cases.filter((c) => c.firmId === firm.id).map((c) => c.id));
+  const used = new Map<string, number>();
+  for (const u of empty ? [] : store.updates) {
+    if (!mine.has(u.caseId)) continue;
+    const month = lagosToday(Date.parse(u.createdAt)).slice(0, 7);
+    used.set(month, (used.get(month) ?? 0) + u.credits);
+  }
+  const month = lagosToday().slice(0, 7);
+  const started = lagosToday(Date.parse(firm.createdAt)).slice(0, 7);
+  return {
+    month,
+    ...creditBalance(started, month, product.monthlyCredits, (m) => used.get(m) ?? 0),
+    included: product.monthlyCredits,
+    renewsOn: `${addMonths(month, 1)}-01`,
+    rolledEnd: addDays(`${addMonths(month, 1)}-01`, -1),
+    newEnd: addDays(`${addMonths(month, 2)}-01`, -1),
+    past: [1, 2, 3, 4, 5, 6]
+      .map((n) => addMonths(month, -n))
+      .filter((m) => m >= started)
+      .map((m) => ({ month: m, used: used.get(m) ?? 0 })),
+  };
+}
+
+export async function getProfile() {
+  const { user, firm, member } = await getLawyer();
+  await ready();
+  const now = Date.now();
+  return {
+    name: user.name, email: user.email, role: member.role, firmName: firm.name, lastLoginAt: member.lastLoginAt,
+    devices: [...store.lawyerSessions.values()].filter((s) => s.userId === user.id && s.expiresAt > now).length,
+  };
+}
+
+/** Admins only. */
+export async function getSettings() {
+  const { firm, member } = await getLawyer();
+  if (member.role !== "admin") redirect("/profile");
+  await ready();
+  const { kind, cacNumber, enrolmentNumber } = firm;
+  // Until the domain is bought, the address this page was opened on.
+  const head = await headers();
+  const address = product.address || `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
+  return {
+    firm: publicFirm(firm.id), kind, cacNumber, enrolmentNumber,
+    button: { code: loginButtonCode(address, firm.colour), link: `${address}/client`, testing: !product.address },
+  };
+}

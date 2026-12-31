@@ -1,0 +1,11 @@
+# Test copy with made up cases, so people can see the app. Never put real client data here.
+# Data resets whenever the server restarts. The real app goes on Vercel with Supabase.
+services:
+  - type: web
+    name: tls-portal-test
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /login

@@ -1,0 +1,218 @@
+@AGENTS.md
+
+# TLS Portal: build notes
+
+Read this before writing any code. Updated 31 December 2026.
+
+Items marked (suggested) were proposed in planning and not confirmed by Oluwaseun. Follow them unless he says otherwise.
+
+## 1. What we are building
+
+A client portal that law firms rent monthly. A lawyer posts a case update. The client gets a WhatsApp message, taps the link and sees the case.
+
+Goal: clients stop calling the firm to ask for updates.
+
+It is not AI, not a website product and not a full office system. Do not add those features.
+
+Product name: TLS Portal by The Legal Space. TLS Portal is a working name, so keep it in one config file.
+
+## 2. Who does what
+
+* Oluwaseun: design and the app, using Claude Code.
+* The dev: WhatsApp, SMS, phone login, reminders, message record, Supabase and Vercel accounts.
+* Until the dev's parts are ready, use a fake sender that writes messages to the database and sends nothing.
+
+## 3. User journey
+
+Keep it this short.
+
+**Lawyer**
+1. Add the client: name, phone number, case name. Tick that the client agreed to get WhatsApp messages.
+2. Post an update: pick the case, type one line or tap a ready one, add the next court date if there is one.
+3. Tap Send.
+
+Posting must take under a minute on a phone.
+
+**Client**
+1. Get the WhatsApp message: "You have a new case update from ABC Chambers. Tap to view."
+2. Tap the link and enter the code sent to their phone.
+3. See the case: latest update first, then next court date, then documents.
+
+The phone stays signed in for 30 days. There is no sign up, password or app to install. A client with one case goes straight to it. A client with more than one picks from a list.
+
+**Second way in:** a Client Login button on the firm's website. The client enters their phone number, then the code.
+
+## 4. Version 1
+
+Build:
+* Client login by phone code
+* Clients and cases
+* Updates, with ready lines such as "Case adjourned"
+* Next court date
+* Documents: the lawyer uploads, the client views
+* WhatsApp message on each update, with SMS if WhatsApp fails
+* Court date reminders to the client, 3 days and 1 day before
+* Reminder to the lawyer when a case has no update for 30 days
+* Firm logo and colours
+* Client Login button for the firm's website
+* Count of updates sent per firm each month, needed for billing later
+
+Do not build yet:
+* Bills and Paystack payments (version 2)
+* WordPress plugin
+* Buying credits inside the app
+* Client replies or chat
+* Mobile app
+
+## 5. Screens
+
+Design for phones first. Build these 4 first:
+1. Lawyer: case list
+2. Lawyer: post an update
+3. Client: enter code
+4. Client: case page
+
+Then:
+5. Lawyer: login
+6. Lawyer: add client and case
+7. Lawyer: one case, with past updates, documents and message status
+8. Client: list of cases
+9. Client: enter phone number
+10. Firm settings: logo, colours, lawyers
+
+Added by Oluwaseun on 31 December 2026: log out at the bottom of the side panel, files on an update, case status (ongoing, on hold, concluded), a full case view, and a privacy page that links to the main website.
+
+Also added on 31 December 2026: team page, invite page, firm sign up, waiting page, and the approval page for TLS staff. Also a Credits page in the menu: one posted update uses one credit, or 70 with a voice note. Each month's credits last 2 months: unused ones roll over once, then expire, and the oldest are used first. Voice notes: up to 5 minutes, recorded on the post page, always with a line of text, played only inside the portal and never sent on WhatsApp. The lawyer who posted it or an admin can delete it. A 5 minute note can reach 5 MB and Vercel stops anything over 4.5 MB, so when Supabase is connected the browser must upload straight to private storage. The Credits page only counts. Buying credits is still not built, and the 300 a month in `src/config/product.ts` is an example.
+
+Every screen needs a loading, empty and error state.
+
+Also added on 31 December 2026: a notifications bell, a profile page and a firm settings page. Notifications are worked out from the cases (not delivered, no update for 30 days, court within 7 days) and, for admins, the team and low credits. Settings holds the logo and colour, for admins only. Nobody can change a firm's name in the app, because staff approved it. With Supabase, logos need their own public bucket, never the case documents bucket.
+
+**Client login:** `/client` takes the phone number, `/client/code` the code, `/client/cases` lists the cases. The link in a message still goes to its own code page. Both share one set of limits for each phone number: 5 wrong tries for a code, a minute between codes, 5 codes an hour (`src/lib/code-limits.ts`). A known and an unknown number must always get the same answer. A client of two firms picks a firm first. The Client Login button will open `/client`.
+
+**Passwords:** 5 wrong tries lock an email for 15 minutes, on every form that asks for a password. Always check one with `checkPassword()`. Forgot password (`/forgot`) sends a link that works once, for 1 hour, and logs that person out everywhere. TLS staff cannot use it. Until real emails are sent, the page shows the link for made up `.test` emails only: remove `testLink` in `src/lib/reset-actions.ts` when the dev connects email.
+
+**Fixing mistakes:** any lawyer in the firm can edit a case name or a client. A new phone number needs a tick, and the old number is shut out at once. Only the lawyer who posted an update, or an admin, can change its words. The client sees "Edited" with the date, gets no new message, and the old words are kept for the firm only.
+
+**Remove update:** for an update on the wrong case or with the wrong files. Only the lawyer who posted it, or an admin. The client loses the words, files and voice note at once, a waiting message is cancelled, and a court date it set goes back to the one before. The firm keeps all of it on the case page, marked Removed. The credits stay used and it cannot be undone. Any new client page must leave out updates with `removedAt`.
+
+**Client Login button:** in Settings, for admins. One line of plain code with no script, opening `/client` in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.
+
+**Nav:** follows Oluwaseun's Infinitekala reference: a black panel, grey items, the current page in light blue with a small mark at the edge. Laptops can fold it to icons, tablets always show icons, phones have a bottom bar and the full panel under Menu.
+
+**Errors:** every form keeps what was typed and shows a message when the internet drops. Wrap new form actions in `safely()` from `src/lib/safely.ts`.
+
+**Look:** Follow Oluwaseun's Zenvio design reference (chosen 31 December 2026, replaces DM Sans and the blue and white look). Manrope for text. Instrument Serif italic for the first word of a heading, as in "*Hello,* Adaeze Bello". Black, white and light grey, with pink, blue and lilac folder tabs. Colours live in `src/app/globals.css`. Spacing: 24px at the screen edge, inside cards and between cards. A status such as Admin, Paused or Needs update goes in the folder tab, not in a pill beside the text. Labels sit above their values. Client screens use the firm's logo and colour, with a small "Powered by TLS Portal" at the bottom (suggested).
+
+**Words:** simple English and short sentences. No dashes in text on the screen.
+
+## 6. Tech (suggested)
+
+* Next.js with TypeScript, hosted on Vercel
+* Supabase for the database, login and private file storage
+* WhatsApp Cloud API, connected directly to Meta
+* Termii for SMS, sender name "TLS Portal"
+* One system for all firms, with each firm's data kept separate
+
+Check the current official docs for each service before writing code that uses it.
+
+## 7. Data (suggested)
+
+| Table | Holds |
+|---|---|
+| firms | name, logo, colour, web address name |
+| firm_members | lawyer login, firm, role (admin or lawyer) |
+| clients | firm, name, phone, date they agreed to messages |
+| cases | firm, title, status, next court date |
+| case_clients | links clients to cases |
+| updates | case, text, who posted it, time |
+| documents | case, file location, name, who uploaded it |
+| messages | client, type, channel, status, provider ID, error |
+| activity_log | who viewed or changed what, and when |
+
+* Every table with client data has a firm_id.
+* Store phone numbers in one format: +234 followed by 10 digits.
+* One phone number can be a client of two firms. Never mix the two firms' cases on one screen.
+* Store times in UTC. Show them in Lagos time.
+
+## 8. Security: must never be broken
+
+Client case data is privileged, and the Nigeria Data Protection Act 2023 applies.
+
+1. A firm can only see its own data. Enforce this in the database with row level security, not only in the app.
+2. A client can only see cases linked to them.
+3. WhatsApp and SMS messages never contain case details. Firm name only.
+4. The link in a message does not open a case without login. Use a random ID in the link.
+5. Login codes expire in 5 minutes. Limit wrong tries and how often a code can be requested.
+6. The login page never reveals whether a phone number is registered.
+7. Files stay in private storage and open through links that expire quickly.
+8. Log every view of a case or document.
+9. Keys stay in environment variables. Never put them in the code, GitHub or chat.
+10. Use made up cases for testing. Never use SPA data or any real client data.
+
+### Who gets in (agreed 31 December 2026)
+
+* An email address never gives access. Only the firm's own list of lawyers does. There is no "join a firm" button.
+* A firm's admin invites each lawyer. The invite works once, only for that email, for 3 days.
+* The admin removes a lawyer and access ends at once on every device. Past updates stay with the firm.
+* A lawyer who does not log in for 30 days is paused until an admin lets them back in. Admins are not paused.
+* Once a month the admin is asked if everyone still works there.
+* TLS staff approve every firm by hand: CAC number, Supreme Court enrolment number, and a call to a number staff found themselves. Staff never see clients or cases.
+* A lawyer who works alone is a firm of one. If they join another firm, their own cases stay separate.
+* Later, needs the dev: sending the invite email, and a phone code when a lawyer logs in on a new device.
+
+## 9. Messages
+
+One WhatsApp number serves all firms, so every message must name the firm.
+
+| Template | Text |
+|---|---|
+| New update | You have a new case update from {firm}. Tap to view. |
+| Court reminder | {firm}: you have a court date coming up. Tap to view. |
+| Login code | Use Meta's standard login code format |
+
+* Login codes go by SMS first. WhatsApp is the backup (suggested).
+* Posting an update must still work if the message fails. Show the lawyer "Not delivered" with a retry button.
+* Never send the same message twice for one update.
+* If a court date changes, cancel the old reminders and set new ones.
+* New WhatsApp accounts start with a limit of 250 clients a day.
+
+## 10. Button on the firm's website
+
+The firm pastes one line of code. It adds a Client Login button.
+
+The first idea was to open the portal in a pop up inside the firm's site. For version 1, open it in a new tab instead (suggested). Some browsers block login inside another website, Safari especially.
+
+Firms with no website use a page such as firmname.ourdomain.com. The domain has not been bought.
+
+## 11. Build order
+
+Finish and test each step before starting the next.
+
+1. Project setup, database tables and security rules. Test: firm A cannot read firm B's data.
+2. The 4 main screens with made up cases.
+3. Lawyer login, add client, add case.
+4. Post an update, using the fake sender.
+5. Client login and case page.
+6. Documents.
+7. Connect the dev's real WhatsApp and SMS.
+8. Reminders.
+9. Firm logo, colours and website button.
+10. Full test on a cheap Android phone with slow internet, then one friendly firm.
+
+Version 1 is done when a lawyer can post an update in under a minute, the client gets the WhatsApp message, and the client sees the right case and nothing else.
+
+## 12. Still open
+
+None of these stop steps 1 to 6.
+
+* Price. Example discussed: 15,000 naira a month with 200 updates, then 50 naira for each extra one.
+* Final name and domain. Search CAC and the trademark registry first.
+* First firm to test with.
+
+## 13. How to work with Oluwaseun
+
+* Keep replies short and in simple English.
+* Say what you are about to build before you start a step.
+* Ask before adding a paid service or a feature that is not in these notes.
+* After each step, say what works, what does not and how to test it.

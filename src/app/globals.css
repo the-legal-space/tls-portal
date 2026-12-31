@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f8f8f8;
+  --color-ink: #080808;
+  --color-muted: #5f5f5f;
+  --color-line: #e8e8e8;
+  --color-head: #efefef;
+  --color-tab: #e3e3e3;
+  --color-rose: #fedede;
+  --color-sky: #cde1ff;
+  --color-lilac: #fddffd;
+  --color-mint: #d5fbd8;
+  --color-danger: #a61b1b;
+  /* The page you are on, in the black menu. */
+  --color-accent: #a9cbff;
+  --radius-card: 1.5rem;
+}
+
+/* The side menu folded down to icons: always on tablets, by choice on laptops. */
+@custom-variant rail {
+  &:where([data-nav="small"] *) {
+    @slot;
+  }
+  @media (width < 64rem) {
+    &:where([data-nav="wide"] *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid #1a56db;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
