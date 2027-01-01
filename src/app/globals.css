@@ -59,22 +59,27 @@
   }
 }
 
-/* The black wave on the login and sign up screens. Drawn by scripts/draw-wave.mjs. */
+/* The black wave on the login and sign up screens. Drawn by scripts/draw-wave.mjs.
+   On a client's pages --wave is their firm's colour, and the blend puts it under the dots. */
 @layer components {
   .wave {
-    /* Dark behind the logo, so it is easy to read. */
+    --wave-colour: var(--wave, var(--color-ink));
+    /* Plain behind the logo, so it is easy to read. */
     background:
-      linear-gradient(90deg, var(--color-ink) 45%, transparent 95%) top / 100% 16rem no-repeat,
-      var(--color-ink) url("/wave-small.webp") top center / auto 16rem no-repeat;
+      linear-gradient(90deg, var(--wave-colour) 45%, transparent 95%) top / 100% 16rem no-repeat,
+      var(--wave-colour) url("/wave-small.webp") top center / auto 16rem no-repeat;
+    background-blend-mode: normal, screen;
   }
   @media (width >= 40rem) {
     .wave {
-      background: var(--color-ink) url("/wave.webp") center / cover no-repeat;
+      background: var(--wave-colour) url("/wave.webp") center / cover no-repeat;
+      background-blend-mode: screen;
     }
     .wave-panel {
       background:
-        linear-gradient(0deg, var(--color-ink) 12%, transparent 45%),
-        var(--color-ink) url("/wave.webp") 68% center / cover no-repeat;
+        linear-gradient(0deg, var(--wave-colour) 12%, transparent 45%),
+        var(--wave-colour) url("/wave.webp") 68% center / cover no-repeat;
+      background-blend-mode: normal, screen;
     }
   }
 }

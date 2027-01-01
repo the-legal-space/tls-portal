@@ -21,10 +21,13 @@ Product name: TLS Portal by The Legal Space. TLS Portal is a working name, so ke
 The portal plugs into any law firm's website. It is not a standalone product for clients. Most clients start on their own firm's website and never come to us, so:
 
 * A client must feel they are still with their firm. Judge every client screen, link and message by that.
+* Our name shows to clients once, in the footer: "Client Portal by The Legal Space" (`ClientFooter`). No logo of ours, and nothing in the browser tab.
 * It must work with any website, whatever it was built with.
 * Lawyers and TLS staff still log in to TLS Portal itself.
 
-Not there yet on 1 January 2027: `/client`, `/client/code` and `/c/[id]/code` show The Legal Space logo, every firm's button opens the same `/client` page, client pages say "TLS Portal" in the browser tab and "Powered by TLS Portal" at the bottom, and the SMS sender name is TLS Portal.
+How it works: each firm has a `slug`, made from its name at sign up, and its own login page at `/f/abc-chambers`. Its button opens that page, and its cases are at `/f/abc-chambers/cases`. A client sees only that firm's cases there, and nothing may show that they are with another firm. Links to a case carry the firm (`clientCasePath()`), so the login page can show the firm without saying whether the link is real. Never look the firm up from the case on a page that opens without login. Use `firmTab()` for the tab title and icon of every client page.
+
+Needs the dev: the SMS sender name and the WhatsApp number still show one name for all firms, and a firm's own web address.
 
 ## 2. Who does what
 
@@ -98,17 +101,17 @@ Every screen needs a loading, empty and error state.
 
 Also added on 31 December 2026: a notifications bell, a profile page and a firm settings page. Notifications are worked out from the cases (not delivered, no update for 30 days, court within 7 days) and, for admins, the team and low credits. Settings holds the logo and colour, for admins only. Nobody can change a firm's name in the app, because staff approved it. With Supabase, logos need their own public bucket, never the case documents bucket.
 
-**Client login:** `/client` takes the phone number, `/client/code` the code, `/client/cases` lists the cases. The link in a message still goes to its own code page. Both share one set of limits for each phone number: 5 wrong tries for a code, a minute between codes, 5 codes an hour (`src/lib/code-limits.ts`). A known and an unknown number must always get the same answer. A client of two firms picks a firm first. The Client Login button will open `/client`.
+**Client login:** `/f/[firm]` takes the phone number, `/f/[firm]/code` the code, `/f/[firm]/cases` lists the cases. `/client` does the same with no firm, for someone who did not come from one. The link in a message still goes to its own code page. Both share one set of limits for each phone number: 5 wrong tries for a code, a minute between codes, 5 codes an hour (`src/lib/code-limits.ts`). A known and an unknown number must always get the same answer. At `/client`, a client of two firms picks a firm first.
 
 **Passwords:** 5 wrong tries lock an email for 15 minutes, on every form that asks for a password. Always check one with `checkPassword()`. Forgot password (`/forgot`) sends a link that works once, for 1 hour, and logs that person out everywhere. TLS staff cannot use it. Until real emails are sent, the page shows the link for made up `.test` emails only: remove `testLink` in `src/lib/reset-actions.ts` when the dev connects email.
 
-**Clients section** (31 December 2026): `/clients` in the menu for admins and lawyers. Search by name, phone number or case name, open a client, see all their cases. Not the same as `/client`, which is where clients log in. Nobody can delete a client. A number already saved in the firm cannot be added again, and the same name with a new number needs a tick. New case picks a saved client or adds a new one. A client's details are edited only on the client's page, because they change on every case they have.
+**Clients section** (31 December 2026): `/clients` in the menu for admins and lawyers. Search by name, phone number or case name, open a client, see all their cases. Not the same as `/client`, where clients log in. Nobody can delete a client. A number already saved in the firm cannot be added again, and the same name with a new number needs a tick. New case picks a saved client or adds a new one. A client's details are edited only on the client's page, because they change on every case they have.
 
 **Fixing mistakes:** any lawyer in the firm can edit a case name or a client. A new phone number needs a tick, and the old number is shut out at once. Only the lawyer who posted an update, or an admin, can change its words. The client sees "Edited" with the date, gets no new message, and the old words are kept for the firm only.
 
 **Remove update:** for an update on the wrong case or with the wrong files. Only the lawyer who posted it, or an admin. The client loses the words, files and voice note at once, a waiting message is cancelled, and a court date it set goes back to the one before. The firm keeps all of it on the case page, marked Removed. The credits stay used and it cannot be undone. Any new client page must leave out updates with `removedAt`.
 
-**Client Login button:** in Settings, for admins. One line of plain code with no script, opening `/client` in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.
+**Client Login button:** in Settings, for admins. One line of plain code with no script, opening the firm's own login page in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.
 
 **Nav:** follows Oluwaseun's Infinitekala reference: a black panel that touches the left, top and bottom edges with square corners (1 January 2027), grey items, the current page in light blue with a small mark at the edge. Laptops can fold it to icons, tablets always show icons, phones have a bottom bar and the full panel under Menu.
 
@@ -116,9 +119,9 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 
 **Speed** (stress test, 31 December 2026): dates are formatted only in `src/lib/dates.ts`, where each formatter is made once. Making one on every call used 73% of the server's time. Passwords are checked with the async functions, so a rush of logins does not freeze other pages. Long lists show 30 at a time with `useShowMore`. A court date must exist and be within 5 years.
 
-**Look:** Follow Oluwaseun's Zenvio design reference (chosen 31 December 2026, replaces DM Sans and the blue and white look). Manrope for text. Instrument Serif italic for the first word of a heading, as in "*Hello,* Adaeze Bello". Black, white and light grey, with pink, blue and lilac folder tabs. Colours live in `src/app/globals.css`. Spacing: 24px at the screen edge, inside cards and between cards. A status such as Admin, Paused or Needs update goes in the folder tab, not in a pill beside the text. Labels sit above their values. Client screens use the firm's logo and colour, with a small "Powered by TLS Portal" at the bottom (suggested).
+**Look:** Follow Oluwaseun's Zenvio design reference (chosen 31 December 2026, replaces DM Sans and the blue and white look). Manrope for text. Instrument Serif italic for the first word of a heading, as in "*Hello,* Adaeze Bello". Black, white and light grey, with pink, blue and lilac folder tabs. Colours live in `src/app/globals.css`. Spacing: 24px at the screen edge, inside cards and between cards. A status such as Admin, Paused or Needs update goes in the folder tab, not in a pill beside the text. Labels sit above their values. Client screens use the firm's logo and colour, with a small "Client Portal by The Legal Space" at the bottom.
 
-**Login and sign up screens:** Oluwaseun's second reference (31 December 2026): a white card on a black dotted wave, with the form on the left and the wave panel on the right. On laptops the card fills the screen with 24px around it, and the page does not scroll. On phones the wave is a strip at the top. No underlined links and no test boxes here: the sample login shows as grey hints in the boxes. Notices are yellow, and green when something was saved. Use `EntryPage` for any page people see before they are inside a firm, and `ClientEntry` for the client phone number and code pages. The pictures are drawn by `scripts/draw-wave.mjs`. Sign up is 2 steps, and going back never loses what was typed. No Google or Facebook login: not asked for in these notes.
+**Login and sign up screens:** Oluwaseun's second reference (31 December 2026): a white card on a black dotted wave, with the form on the left and the wave panel on the right. On laptops the card fills the screen with 24px around it, and the page does not scroll. On phones the wave is a strip at the top. No underlined links and no test boxes here: the sample login shows as grey hints in the boxes. Notices are yellow, and green when something was saved. Use `EntryPage` for any page lawyers see before they are inside a firm, and `ClientEntry` for the client phone number and code pages, where the wave takes the firm's colour. The pictures are drawn by `scripts/draw-wave.mjs`. Sign up is 2 steps, and going back never loses what was typed. No Google or Facebook login: not asked for in these notes.
 
 **Words:** simple English and short sentences. No dashes in text on the screen.
 

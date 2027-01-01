@@ -13,8 +13,10 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: { default: product.name, template: `%s | ${product.name}` },
+  // A page with no title of its own may be seen by a client, so it does not name us.
+  title: { default: "Client Portal", template: `%s | ${product.name}` },
   description: product.description,
+  icons: { icon: "/icon.svg" },
   // Case pages must never show up in a search engine.
   robots: { index: false, follow: false },
 };

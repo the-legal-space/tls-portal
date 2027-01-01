@@ -1,13 +1,14 @@
 import "server-only";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { product } from "@/config/product";
 import { creditBalance } from "./credits";
 import { addDays, addMonths, daysSince, daysUntil, lagosToday } from "./dates";
 import { loginButtonCode } from "./login-button";
-import { firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
+import { firmBySlug, firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
 import { samplePdf, store, type SampleCase, type SampleFirm } from "./sample-store";
+import { clientCasePath } from "./slug";
 import { clientSession, lawyerSession, staffSession, userSession, wasLoggedIn } from "./session";
 import type {
   CaseDocument, CaseRow, ClientCase, ClientCaseRow, ClientPageInfo, ClientRow, FirmApplication, LawyerCase, TeamInvite, TeamMember, Update,
@@ -32,8 +33,8 @@ export const clientOf = (c: SampleCase) => store.clients.find((x) => x.id === c.
 
 /** Only what a client may know about the firm. */
 const publicFirm = (id: string) => {
-  const { name, initials, colour, logo } = firmOf(id);
-  return { id, name, initials, colour, logo: logo && `/logo/${logo.id}` };
+  const { name, slug, initials, colour, logo } = firmOf(id);
+  return { id, name, slug, initials, colour, logo: logo && `/logo/${logo.id}` };
 };
 
 const upcoming = (c: SampleCase) =>
@@ -145,6 +146,7 @@ export async function getLawyerCase(caseId: string): Promise<LawyerCase | null> 
     ...toRow(found),
     clientId: found.clientId,
     clientPhone: clientOf(found).phone,
+    clientLink: clientCasePath(found.id, firm.slug),
     updates: updatesOf(caseId, true).map((u) => {
       const { postedBy, removedAt, removedBy, courtDate } = store.updates.find((x) => x.id === u.id)!;
       return {
@@ -174,14 +176,34 @@ export async function getCaseToEdit(caseId: string) {
 /** One phone number can be a client of more than one firm. */
 const clientsOf = (phone: string) => store.clients.filter((c) => c.phone === phone);
 
-/** One firm's cases for this client, or the firms to pick from. Never two firms' cases together. */
-export async function getClientHome(firmId: string | null) {
+/** The firm in a web address. Null when there is none, so a made up one shows nothing. */
+export async function getFirmPage(slug: unknown) {
+  await connection();
+  const firm = firmBySlug(slug);
+  return firm && publicFirm(firm.id);
+}
+
+export async function isClientOf(firmId: string) {
+  const session = await clientSession();
+  return session !== null && clientsOf(session.phone).some((c) => c.firmId === firmId);
+}
+
+/** For someone who did not come from a firm's page. Names only, no cases. */
+export async function getClientFirms() {
   const session = await clientSession();
   if (!session) redirect("/client");
-  const { empty } = await ready();
   const mine = clientsOf(session.phone);
-  const client = mine.find((c) => c.firmId === firmId) ?? (mine.length === 1 ? mine[0] : null);
-  if (!client) return { kind: "firms" as const, name: mine[0].name, firms: mine.map((c) => publicFirm(c.firmId)) };
+  return { name: mine[0].name, firms: mine.map((c) => publicFirm(c.firmId)) };
+}
+
+/** This client's cases with one firm. Nothing here may show that they are with another firm too. */
+export async function getClientHome(slug: string) {
+  const firm = firmBySlug(slug);
+  if (!firm) notFound();
+  const session = await clientSession();
+  const client = session && clientsOf(session.phone).find((c) => c.firmId === firm.id);
+  if (!client) redirect(`/f/${firm.slug}`);
+  const { empty } = await ready();
   const open = (c: ClientCaseRow) => Number(c.status !== "concluded");
   const cases = store.cases
     .filter((c) => c.clientId === client.id && !empty)
@@ -191,7 +213,7 @@ export async function getClientHome(firmId: string | null) {
     })
     // Concluded ones last, then the newest update first.
     .sort((a, b) => open(b) - open(a) || (b.lastUpdate?.createdAt ?? "").localeCompare(a.lastUpdate?.createdAt ?? ""));
-  return { kind: "cases" as const, name: client.name, firm: publicFirm(client.firmId), manyFirms: mine.length > 1, cases };
+  return { name: client.name, firm: publicFirm(firm.id), cases };
 }
 
 /** The case, only if this phone is signed in and the case belongs to its owner. */
@@ -202,17 +224,15 @@ export async function getClientCase(caseId: string): Promise<ClientCase | null> 
   const found = store.cases.find((c) => c.id === caseId && clientOf(c).phone === session.phone);
   if (!found) return null;
   store.activity.push({ at: new Date().toISOString(), firmId: found.firmId, actor: "client", actorId: found.clientId, action: "view_case", caseId });
-  const mine = clientsOf(session.phone);
+  const firm = publicFirm(found.firmId);
   const firmCases = store.cases.filter((c) => c.clientId === found.clientId).length;
   return {
-    back: firmCases > 1
-      ? { href: `/client/cases?firm=${found.firmId}`, label: "All your cases" }
-      : mine.length > 1 ? { href: "/client/cases", label: "Your law firms" } : null,
+    back: firmCases > 1 ? { href: `/f/${firm.slug}/cases`, label: "All your cases" } : null,
     id: found.id,
     title: found.title,
     clientName: clientOf(found).name,
     status: found.status,
-    firm: publicFirm(found.firmId),
+    firm,
     updates: empty ? [] : updatesOf(caseId),
     nextCourtDate: empty ? null : upcoming(found),
     documents: empty ? [] : documentsOf(caseId),
@@ -386,6 +406,6 @@ export async function getSettings() {
   const address = product.address || `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
   return {
     firm: publicFirm(firm.id), kind, cacNumber, enrolmentNumber,
-    button: { code: loginButtonCode(address, firm.colour), link: `${address}/client`, testing: !product.address },
+    button: { code: loginButtonCode(address, firm.slug, firm.colour), link: `${address}/f/${firm.slug}`, testing: !product.address },
   };
 }

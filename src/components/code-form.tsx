@@ -7,10 +7,10 @@ import { checkCode, resendCode, type CodeState } from "@/lib/client-actions";
 import { safely } from "@/lib/safely";
 import { darkPill, lightPill } from "./ui";
 
-export function CodeForm({ linkId, sample, canChange = false }: {
+export function CodeForm({ linkId, sample, changeAt }: {
   linkId: string | null; sample: string;
   /** Only for someone who typed their number. A link in a message belongs to one number. */
-  canChange?: boolean;
+  changeAt?: string;
 }) {
   const [code, setCode] = useState("");
   const [state, act, pending] = useActionState<CodeState, FormData | "resend">(
@@ -58,7 +58,7 @@ export function CodeForm({ linkId, sample, canChange = false }: {
         <button type="button" disabled={pending} onClick={() => startTransition(() => act("resend"))} className={`${lightPill} min-h-13 flex-1 whitespace-nowrap`}>
           New code
         </button>
-        {canChange && <Link href="/client" className={`${lightPill} min-h-13 flex-1 whitespace-nowrap`}>Change number</Link>}
+        {changeAt && <Link href={changeAt} className={`${lightPill} min-h-13 flex-1 whitespace-nowrap`}>Change number</Link>}
       </div>
     </form>
   );

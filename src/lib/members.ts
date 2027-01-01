@@ -7,6 +7,8 @@ export const INVITE_DAYS = 3;
 const DAY = 86_400_000;
 
 export const firmOf = (id: string) => store.firms.find((f) => f.id === id)!;
+/** Only a firm we approved has a page for its clients. */
+export const firmBySlug = (slug: unknown) => store.firms.find((f) => f.slug === slug && f.status === "approved") ?? null;
 export const userOf = (id: string) => store.users.find((u) => u.id === id)!;
 
 const quiet = (m: SampleMember) => {

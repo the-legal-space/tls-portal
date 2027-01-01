@@ -7,6 +7,7 @@ import { checkPassword, LOCKED } from "./check-password";
 import { activeAdmins, firmOf, INVITE_DAYS, memberState, openInvite, userOf } from "./members";
 import { passwordProblem } from "./password";
 import { toNigerianPhone } from "./phone";
+import { slugFor } from "./slug";
 import { hashPassword, initialsOf, store, type SampleUser } from "./sample-store";
 import { endSessions, lawyerSession, signInUser, signOutUser, staffSession, userSession } from "./session";
 
@@ -105,7 +106,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   store.users.push(user);
   // Always starts as pending. Only our staff can change that.
   store.firms.push({
-    id: firmId, name: firmName, initials: initialsOf(firmName), colour: "#1A56DB", logo: null,
+    id: firmId, name: firmName, slug: slugFor(firmName, (s) => store.firms.some((f) => f.slug === s)), initials: initialsOf(firmName), colour: "#1A56DB", logo: null,
     kind: solo ? "solo" : "firm", status: "pending", createdAt: now(),
     contactId: user.id, contactPhone: phone, cacNumber: cac, enrolmentNumber: enrolment,
     checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: now(),

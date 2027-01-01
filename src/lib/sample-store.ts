@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { slugFor } from "./slug";
 import type { CodeRecord } from "./code-limits";
 import type { LoginTries } from "./login-limits";
 import { addDays, lagosToday } from "./dates";
@@ -129,7 +130,8 @@ type Store = {
   loginTries: Map<string, LoginTries>;
   /** Forgot password links. Only a hash of each link is kept. */
   resets: Map<string, { userId: string; expiresAt: number }>;
-  phoneLogins: Map<string, { phone: string; expiresAt: number }>;
+  /** The firm is the one whose page they came from, if any. */
+  phoneLogins: Map<string, { phone: string; firmId: string | null; expiresAt: number }>;
   clientSessions: Map<string, { phone: string; expiresAt: number }>;
   lawyerSessions: Map<string, { userId: string; firmId: string | null; expiresAt: number }>;
 };
@@ -150,7 +152,7 @@ function build(): Store {
     s.users.push({ id, name, email, password, isStaff });
   const firm = (f: Pick<SampleFirm, "id" | "name" | "contactId" | "status"> & Partial<SampleFirm>, days: number) =>
     s.firms.push({
-      initials: initialsOf(f.name), colour: "#1A56DB", logo: null, kind: "firm", createdAt: ago(days),
+      slug: slugFor(f.name, (x) => s.firms.some((o) => o.slug === x)), initials: initialsOf(f.name), colour: "#1A56DB", logo: null, kind: "firm", createdAt: ago(days),
       contactPhone: "+2348000000100", cacNumber: "BN 0000001", enrolmentNumber: "SCN 000001",
       checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: ago(31), ...f,
     });

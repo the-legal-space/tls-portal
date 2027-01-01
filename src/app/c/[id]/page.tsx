@@ -6,29 +6,38 @@ import { Suspense } from "react";
 import { ClientLogOut } from "@/components/client-frame";
 import { DocumentList, UpdateFiles } from "@/components/documents";
 import { FirmBadge, FirmStripe } from "@/components/firm-badge";
-import { Bone, FolderCard, Greeting, Loading, PoweredBy } from "@/components/ui";
+import { Bone, ClientFooter, FolderCard, Greeting, Loading } from "@/components/ui";
+import { firmTab } from "@/lib/firm-tab";
 import { VoicePlayer } from "@/components/voice-player";
-import { getClientCase } from "@/lib/data";
+import { getClientCase, getFirmPage } from "@/lib/data";
 import { agoLabel, formatDate, formatTime, formatWeekday, untilLabel } from "@/lib/dates";
 
-// The case name stays out of the browser tab and history.
-export const metadata: Metadata = { title: "Your case" };
+type Props = PageProps<"/c/[id]">;
 
-export default function ClientCasePage({ params }: PageProps<"/c/[id]">) {
+// The case name stays out of the browser tab and history. The firm comes from the
+// address, never from the case, so a stranger cannot learn whose case a link opens.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return firmTab("Your case", await getFirmPage((await searchParams).firm));
+}
+
+export default function ClientCasePage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-5xl px-6 pt-6">
       <Suspense fallback={<CaseLoading />}>
-        <ClientCaseView params={params} />
+        <ClientCaseView params={params} searchParams={searchParams} />
       </Suspense>
-      <PoweredBy />
+      <ClientFooter />
     </main>
   );
 }
 
-async function ClientCaseView({ params }: Pick<PageProps<"/c/[id]">, "params">) {
+async function ClientCaseView({ params, searchParams }: Props) {
   const { id } = await params;
   const found = await getClientCase(id);
-  if (!found) redirect(`/c/${encodeURIComponent(id)}/code`);
+  if (!found) {
+    const firm = await getFirmPage((await searchParams).firm);
+    redirect(`/c/${encodeURIComponent(id)}/code${firm ? `?firm=${firm.slug}` : ""}`);
+  }
   const [latest, ...earlier] = found.updates;
 
   return (
@@ -36,7 +45,7 @@ async function ClientCaseView({ params }: Pick<PageProps<"/c/[id]">, "params">) 
       <FirmStripe colour={found.firm.colour} />
       <div className="flex items-center justify-between gap-3">
         <FirmBadge firm={found.firm} />
-        <ClientLogOut />
+        <ClientLogOut firm={found.firm.slug} />
       </div>
       {found.back && (
         <Link href={found.back.href} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink">

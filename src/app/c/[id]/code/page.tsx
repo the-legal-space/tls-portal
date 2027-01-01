@@ -1,25 +1,28 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ClientEntry } from "@/components/client-frame";
+import { ClientEntry, ClientEntryLoading } from "@/components/client-frame";
 import { CodeForm } from "@/components/code-form";
-import { Bone, Loading } from "@/components/ui";
+import { getFirmPage } from "@/lib/data";
+import { firmTab } from "@/lib/firm-tab";
 import { SAMPLE_CODE } from "@/lib/sample-store";
 
-export const metadata: Metadata = { title: "Enter your code" };
-export const viewport: Viewport = { themeColor: "#080808" };
+type Props = PageProps<"/c/[id]/code">;
 
-// This page looks the same for every link, so it never shows whether a phone
-// number or case exists.
-export default function CodePage({ params }: PageProps<"/c/[id]/code">) {
-  return (
-    <ClientEntry note="Enter the 6 number code we sent to your phone.">
-      <Suspense fallback={<Loading><Bone className="h-32" /></Loading>}>
-        <Form params={params} />
-      </Suspense>
-    </ClientEntry>
-  );
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return firmTab("Enter your code", await getFirmPage((await searchParams).firm));
 }
 
-async function Form({ params }: Pick<PageProps<"/c/[id]/code">, "params">) {
-  return <CodeForm sample={SAMPLE_CODE} linkId={(await params).id} />;
+// The firm comes from the address and never from the case. So this page looks the
+// same for every link, and never shows whether a phone number or case exists.
+export default function CodePage(props: Props) {
+  return <Suspense fallback={<ClientEntryLoading />}><Code {...props} /></Suspense>;
+}
+
+async function Code({ params, searchParams }: Props) {
+  const firm = await getFirmPage((await searchParams).firm);
+  return (
+    <ClientEntry firm={firm} note="Enter the 6 number code we sent to your phone.">
+      <CodeForm sample={SAMPLE_CODE} linkId={(await params).id} />
+    </ClientEntry>
+  );
 }

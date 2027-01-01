@@ -23,15 +23,16 @@ describe("wrong passwords", () => {
 
 describe("the Client Login button", () => {
   test("is one line, opens a new tab and can be read on any colour", () => {
-    const dark = loginButtonCode("https://portal.example.com", "#1A56DB");
-    expect(dark).toMatch(/^<a href="https:\/\/portal\.example\.com\/client" target="_blank" rel="noopener" style="[^"<>]+">Client Login<\/a>$/);
+    const dark = loginButtonCode("https://portal.example.com", "abc-chambers", "#1A56DB");
+    expect(dark).toMatch(/^<a href="https:\/\/portal\.example\.com\/f\/abc-chambers" target="_blank" rel="noopener" style="[^"<>]+">Client Login<\/a>$/);
     expect(dark).toContain("color:#ffffff");
-    expect(loginButtonCode("https://portal.example.com", "#FFEE00")).toContain("color:#080808");
+    expect(loginButtonCode("https://portal.example.com", "abc-chambers", "#FFEE00")).toContain("color:#080808");
     expect(dark).not.toMatch(/\n|script/);
   });
 
   test("refuses anything that could break out of the code", () => {
-    expect(() => loginButtonCode('https://x"><script>', "#1A56DB")).toThrow();
-    expect(() => loginButtonCode("https://x.test", 'red"onclick="')).toThrow();
+    expect(() => loginButtonCode('https://x"><script>', "abc", "#1A56DB")).toThrow();
+    expect(() => loginButtonCode("https://x.test", "abc", 'red"onclick="')).toThrow();
+    expect(() => loginButtonCode("https://x.test", 'abc"><script>', "#1A56DB")).toThrow();
   });
 });

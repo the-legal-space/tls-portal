@@ -52,12 +52,12 @@ export async function signOutClient() {
 }
 
 /** The number a client typed, kept on our side until they enter the code. Never in the web address. */
-export async function rememberPhone(phone: string) {
+export async function rememberPhone(phone: string, firmId: string | null) {
   const { token, expiresAt } = await start(PHONE, PHONE_LIFE);
-  store.phoneLogins.set(token, { phone, expiresAt });
+  store.phoneLogins.set(token, { phone, firmId, expiresAt });
 }
 
-export const pendingPhone = async () => (await read(PHONE, store.phoneLogins))?.phone ?? null;
+export const pendingPhone = () => read(PHONE, store.phoneLogins);
 
 export async function signInUser(userId: string, firmId: string | null) {
   const { token, expiresAt } = await start(LAWYER, LAWYER_LIFE);

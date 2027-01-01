@@ -7,7 +7,7 @@ export const STATUS_LABELS: Record<CaseStatus, string> = {
 
 export type MessageStatus = "queued" | "delivered" | "failed" | "cancelled";
 
-export type Firm = { id: string; name: string; initials: string; colour: string; /** Its web address, once there is one. */ logo: string | null };
+export type Firm = { id: string; name: string; /** The firm's part of its web address. */ slug: string; initials: string; colour: string; /** Its web address, once there is one. */ logo: string | null };
 export type CaseDocument = { id: string; name: string; createdAt: string };
 export type Role = "admin" | "lawyer";
 export const ROLE_LABELS: Record<Role, string> = { admin: "Admin", lawyer: "Lawyer" };
@@ -85,6 +85,8 @@ export type CaseRow = {
 export type LawyerCase = CaseRow & {
   clientId: string;
   clientPhone: string;
+  /** The page the client sees. */
+  clientLink: string;
   /** Newest first. */
   updates: LawyerUpdate[];
   documents: CaseDocument[];

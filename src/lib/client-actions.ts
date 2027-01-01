@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { sendCode, tryProblem } from "./code-limits";
+import { firmBySlug, firmOf } from "./members";
 import { toNigerianPhone } from "./phone";
 import { SAMPLE_CODE, store } from "./sample-store";
+import { clientCasePath } from "./slug";
 import { pendingPhone, rememberPhone, signInClient } from "./session";
 
 // How a client logs in: with the link in a message, or with their phone number.
@@ -18,24 +20,26 @@ const LIMIT = "You have asked for too many codes. Try again in an hour.";
 /** `linkId` is null when the client typed their phone number. */
 async function whoIsAsking(linkId: string | null) {
   if (linkId === null) {
-    const phone = await pendingPhone();
-    return phone && { key: phone, phone };
+    const pending = await pendingPhone();
+    return pending && { key: pending.phone, ...pending };
   }
   const found = store.cases.find((c) => c.id === linkId);
   const phone = found && store.clients.find((c) => c.id === found.clientId)!.phone;
   // A made up link has limits too, so it behaves like a real one.
-  return { key: phone ?? `link:${String(linkId).slice(0, 100)}`, phone: phone ?? null };
+  return { key: phone ?? `link:${String(linkId).slice(0, 100)}`, phone: phone ?? null, firmId: null };
 }
 
 export async function askForCode(_: CodeState, form: FormData): Promise<CodeState> {
   const phone = toNigerianPhone(String(form.get("phone") ?? ""));
   if (!phone) return { error: "Enter a Nigerian phone number, such as 0803 123 4567." };
+  // The page they came from. Only ever makes what they see smaller.
+  const firm = firmBySlug(form.get("firm"));
   const result = sendCode(store.codes.get(phone), Date.now());
   if (!("stop" in result)) store.codes.set(phone, result);
   else if (result.stop === "limit") return { error: LIMIT };
   // Asked again within a minute: the last code still works, so carry on.
-  await rememberPhone(phone);
-  redirect("/client/code");
+  await rememberPhone(phone, firm?.id ?? null);
+  redirect(firm ? `/f/${firm.slug}/code` : "/client/code");
 }
 
 export async function checkCode(linkId: string | null, _: CodeState, form: FormData): Promise<CodeState> {
@@ -51,17 +55,22 @@ export async function checkCode(linkId: string | null, _: CodeState, form: FormD
   if (problem) return { error: problem };
   sent.tries += 1;
 
-  // A number or link we do not know gives the same answer as a wrong code.
-  const known = who.phone !== null && store.clients.some((c) => c.phone === who.phone);
-  if (!known || code !== SAMPLE_CODE) return { error: "That code is not correct. Try again." };
+  // A number or link we do not know gives the same answer as a wrong code. So does a
+  // number that is only with another firm, or this page would give that away.
+  const mine = store.clients.filter((c) => c.phone === who.phone && (!who.firmId || c.firmId === who.firmId));
+  if (mine.length === 0 || code !== SAMPLE_CODE) return { error: "That code is not correct. Try again." };
 
   store.codes.delete(who.key);
   await signInClient(who.phone!);
-  if (linkId !== null) redirect(`/c/${linkId}`);
+  const slugOf = (c: (typeof mine)[number]) => firmOf(c.firmId).slug;
+  if (linkId !== null) {
+    const owner = store.cases.find((c) => c.id === linkId)!;
+    redirect(clientCasePath(linkId, firmOf(owner.firmId).slug));
+  }
   // A client with one case goes straight to it.
-  const mine = store.clients.filter((c) => c.phone === who.phone).map((c) => c.id);
-  const cases = store.cases.filter((c) => mine.includes(c.clientId));
-  redirect(mine.length === 1 && cases.length === 1 ? `/c/${cases[0].id}` : "/client/cases");
+  if (mine.length > 1) redirect("/client/cases");
+  const cases = store.cases.filter((c) => c.clientId === mine[0].id);
+  redirect(cases.length === 1 ? clientCasePath(cases[0].id, slugOf(mine[0])) : `/f/${slugOf(mine[0])}/cases`);
 }
 
 export async function resendCode(linkId: string | null): Promise<CodeState> {

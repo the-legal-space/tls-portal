@@ -8,10 +8,11 @@ import { ActionForm } from "./action-form";
 import { field, FormError, label } from "./fields";
 import { darkPill } from "./ui";
 
-export function PhoneForm({ sample }: { sample: string }) {
+export function PhoneForm({ sample, firm = null }: { sample: string; firm?: string | null }) {
   const [state, act, pending] = useActionState<CodeState, FormData>((previous, form) => safely(askForCode(previous, form)), {});
   return (
     <ActionForm act={act} className="grid gap-6">
+      {firm && <input type="hidden" name="firm" value={firm} />}
       <div>
         <label htmlFor="phone" className={label}>Phone number</label>
         <input

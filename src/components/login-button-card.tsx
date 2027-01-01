@@ -11,7 +11,7 @@ export function LoginButtonCard({ code, link, colour, testing }: { code: string;
   return (
     <FolderCard tone="mint" title="Client Login button">
       <p className="text-sm leading-relaxed text-muted">
-        Put this button on your website. Clients tap it, enter their phone number and see their case.
+        Put this button on your website. It opens your own login page, with your logo and colour.
       </p>
       <div className="mt-6 grid place-items-center rounded-2xl border border-line bg-canvas px-5 py-8">
         <a

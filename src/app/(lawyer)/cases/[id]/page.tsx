@@ -124,7 +124,7 @@ async function CaseView({ params }: Pick<PageProps<"/cases/[id]">, "params">) {
           </FolderCard>
           <p className={noteBox}>
             Test mode.{" "}
-            <Link href={`/c/${found.id}`} prefetch={false} className="font-semibold underline underline-offset-2">
+            <Link href={found.clientLink} prefetch={false} className="font-semibold underline underline-offset-2">
               See what this client sees
             </Link>
           </p>

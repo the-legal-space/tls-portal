@@ -113,6 +113,7 @@ export function Loading({ children }: { children: ReactNode }) {
   );
 }
 
-export function PoweredBy() {
-  return <p className="py-6 text-center text-xs text-muted">Powered by {product.name}</p>;
+/** The only place a client sees our name. */
+export function ClientFooter() {
+  return <p className="py-6 text-center text-xs text-muted">Client Portal by {product.company}</p>;
 }
