@@ -6,8 +6,13 @@ import { LoginForm } from "@/components/login-form";
 import { lightPill } from "@/components/ui";
 import { getFirmPage } from "@/lib/data";
 import { SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/sample-store";
+import { shareCard } from "@/lib/share-card";
+import { product } from "@/config/product";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = {
+  title: "Log in",
+  ...shareCard(`Log in | ${product.name}`, "For lawyers. Log in to update your clients.", "/login"),
+};
 export const viewport: Viewport = { themeColor: "#080808" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

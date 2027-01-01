@@ -3,10 +3,11 @@ import { Big, SitePage } from "@/components/site";
 import { LATE_DAYS, UPDATE_CREDITS, VOICE_UPDATE_CREDITS } from "@/config/plans";
 import { product } from "@/config/product";
 import { formatDate } from "@/lib/dates";
+import { shareCard } from "@/lib/share-card";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: `The terms for law firms that use ${product.name}.`,
+  ...shareCard(`Terms | ${product.name}`, `The terms for law firms that use ${product.name}.`, "/terms"),
   robots: { index: !product.testPayments, follow: !product.testPayments },
 };
 

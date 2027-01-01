@@ -14,7 +14,7 @@ Goal: clients stop calling the firm to ask for updates.
 
 It is not AI, not a website product and not a full office system. Do not add those features.
 
-Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is only the words: *Case* in the italic serif and Update in the normal font. No shield or other symbol (Oluwaseun, 1 January 2027). The folded menu shows *Case*, and the browser tab icon is the same italic C. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" sits right under the logo in the site footer and opens the main website. No address there, because the main website has it.
+Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is only the words: *Case* in the italic serif and Update in the normal font. No shield or other symbol (Oluwaseun, 1 January 2027). The folded menu shows *Case*. The browser tab icon is The Legal Space shield (`public/icon.svg`), for lawyers only. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" sits right under the logo in the site footer and opens the main website. No address there, because the main website has it.
 
 ### White label (Oluwaseun, 1 January 2027)
 
@@ -38,6 +38,7 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 * The hero shows only the dashboard, cut off by the right and bottom edges of the black card. No phone, message or tag on top of it (Oluwaseun, 1 January 2027).
 * The screens are real screenshots of the portal with the made up cases, in `src/images`. Take them again when those pages change.
 * The demo film is `public/demo-wide.mp4` for laptops and `demo-tall.mp4` for phones, made from real screens, with no sound. `DemoVideo` loads it only when it is on the screen. Make it again when the post page or the client's case page changes.
+* Sharing a link shows `public/share.jpg` (1200 by 630), set by `shareCard()` on `/`, `/terms`, `/signup` and `/login` only. Never on a client page or in the layout. Make it again, with a new file name, when the dashboard changes, because apps keep the old picture.
 * Motion is all CSS, in `globals.css`: `enter` plays once, `marquee` keeps the ready lines moving, `reveal`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
 * Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
 * Search engines are kept out while `testPayments` is true.

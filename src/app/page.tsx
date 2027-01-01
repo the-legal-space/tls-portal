@@ -14,13 +14,13 @@ import casesScreen from "@/images/screen-cases.webp";
 import firmScreen from "@/images/screen-firm.webp";
 import postScreen from "@/images/screen-post.webp";
 import { messageText } from "@/lib/message";
+import { shareCard } from "@/lib/share-card";
 
 const description = "Post a case update in under a minute. Your client gets a message and sees it on their phone.";
 
 export const metadata: Metadata = {
   title: { absolute: `${product.name} by ${product.company}` },
-  description,
-  openGraph: { title: "Fewer calls. Calmer clients.", description, siteName: product.name, type: "website" },
+  ...shareCard(`${product.name} by ${product.company}`, description, "/"),
   // Search engines may list this page only once real firms can use the portal.
   robots: { index: !product.testPayments, follow: !product.testPayments },
 };

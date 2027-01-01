@@ -2,8 +2,13 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { EntryPage } from "@/components/entry-page";
 import { SignUpForm } from "@/components/signup-form";
+import { shareCard } from "@/lib/share-card";
+import { product } from "@/config/product";
 
-export const metadata: Metadata = { title: "Sign up" };
+export const metadata: Metadata = {
+  title: "Sign up",
+  ...shareCard(`Sign up your firm | ${product.name}`, "Post a case update in under a minute. Your client sees it on their phone.", "/signup"),
+};
 export const viewport: Viewport = { themeColor: "#080808" };
 
 export default function SignUpPage() {

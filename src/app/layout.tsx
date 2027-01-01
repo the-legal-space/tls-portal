@@ -16,7 +16,8 @@ export const metadata: Metadata = {
   // A page with no title of its own may be seen by a client, so it does not name us.
   title: { default: "Client Portal", template: `%s | ${product.name}` },
   description: product.description,
-  icons: { icon: "/icon.png" },
+  // The Legal Space shield. Client pages replace it with their firm (`firmTab`).
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/shield.png", sizes: "180x180", type: "image/png" }], apple: "/shield.png" },
   // Case pages must never show up in a search engine.
   robots: { index: false, follow: false },
 };
