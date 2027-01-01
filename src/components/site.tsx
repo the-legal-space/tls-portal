@@ -43,9 +43,9 @@ export function SiteFooter() {
   return (
     <footer className="mt-6 grid gap-6 py-10 md:grid-cols-[1fr_auto] md:items-end">
       <div>
-        <Logo className="text-2xl" />
-        <a href={product.website} className={`${link} mt-2`}>By {product.company}</a>
-        <p className="text-sm leading-relaxed text-muted">8B Chris Alli Crescent, Ikoyi, Lagos, Nigeria</p>
+        <p><Logo className="text-2xl" /></p>
+        {/* Right under the logo. The link is taller than its words, so it is easy to tap. */}
+        <a href={product.website} className="-mb-3 inline-flex min-h-11 items-start pt-1 text-sm font-medium text-muted hover:text-ink">By {product.company}</a>
       </div>
       <nav aria-label="More" className="flex flex-wrap gap-x-6">
         <Link href="/terms" className={link}>Terms</Link>

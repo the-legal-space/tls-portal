@@ -47,10 +47,10 @@ export default function HomePage() {
         <Security />
         <Prices />
         <Questions />
-        <section className={`${tile} dots reveal flex min-h-[34rem] flex-col justify-between gap-10 bg-sky p-6 py-10 sm:p-12 lg:min-h-[38rem]`}>
+        <section className={`${tile} dots reveal flex flex-col gap-8 bg-sky p-6 py-10 sm:p-12`}>
           <div>
-            <Big first="Start" className="text-6xl leading-[1] sm:text-8xl">with<br />one case</Big>
-            <p className="mt-6 max-w-sm text-lg leading-relaxed text-neutral-800">Add one client. Post one update. They see it on their phone, and nobody has to call.</p>
+            <Big first="Start" className="text-6xl leading-[1] sm:text-7xl">with<br />one case</Big>
+            <p className="mt-5 max-w-sm text-lg leading-relaxed text-neutral-800">Add one client. Post one update. They see it on their phone, and nobody has to call.</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/signup" className={`${darkPill} min-h-13 px-7 text-base`}>Sign up your firm <ArrowRight className="size-4" aria-hidden="true" /></Link>

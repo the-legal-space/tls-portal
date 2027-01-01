@@ -14,7 +14,7 @@ Goal: clients stop calling the firm to ask for updates.
 
 It is not AI, not a website product and not a full office system. Do not add those features.
 
-Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is only the words: *Case* in the italic serif and Update in the normal font. No shield or other symbol (Oluwaseun, 1 January 2027). The folded menu shows *Case*, and the browser tab icon is the same italic C. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" in the site footer opens the main website.
+Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is only the words: *Case* in the italic serif and Update in the normal font. No shield or other symbol (Oluwaseun, 1 January 2027). The folded menu shows *Case*, and the browser tab icon is the same italic C. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" sits right under the logo in the site footer and opens the main website. No address there, because the main website has it.
 
 ### White label (Oluwaseun, 1 January 2027)
 
