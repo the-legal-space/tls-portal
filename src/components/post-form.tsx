@@ -93,7 +93,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
       onSubmit={(e) => {
         // Send it ourselves, because React clears the form after an action, even on an error.
         e.preventDefault();
-        if (fileProblem || recording) return;
+        if (fileProblem || recording || over > 0) return;
         const form = new FormData(e.currentTarget);
         form.delete("files");
         files.forEach((f) => form.append("files", f));
@@ -222,14 +222,14 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
       <p className="text-sm leading-relaxed text-muted">
         <span className="mb-3 block font-semibold text-ink">
           This update uses {cost} {cost === 1 ? "credit" : "credits"}. You have {creditsLeft} left.
-          {over > 0 && ` You will go over by ${over}.`}
+          {over > 0 && <span className="block text-danger">You need {over} more. Delete the voice note, or buy credits on the Credits page.</span>}
         </span>
         Message to {picked?.clientName ?? "your client"}: You have a new case update from {firmName}. Tap to view.
       </p>
 
       <FormError>{state.status === "error" ? state.message : undefined}</FormError>
 
-      <button type="submit" disabled={pending || recording || fileProblem !== null} className={`${darkPill} min-h-13 w-full text-base`}>
+      <button type="submit" disabled={pending || recording || fileProblem !== null || over > 0} className={`${darkPill} min-h-13 w-full text-base`}>
         {pending ? "Sending" : recording ? "Stop recording first" : "Send"} <Send className="size-4" aria-hidden="true" />
       </button>
     </form>

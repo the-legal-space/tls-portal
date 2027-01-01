@@ -49,6 +49,14 @@ export function addMonths(month: string, count: number) {
   return new Date(Date.UTC(year, m - 1 + count, 1)).toISOString().slice(0, 7);
 }
 
+/** 2027-01-31 plus 1 is 2027-02-28: the last day when a month is too short. */
+export function addMonthsToDay(from: string, count: number) {
+  const month = addMonths(from.slice(0, 7), count);
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
+  const same = `${month}-${from.slice(8)}`;
+  return same < last ? same : last;
+}
+
 /** Thursday */
 export function formatWeekday(value: string) {
   return weekday.format(new Date(value));

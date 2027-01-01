@@ -39,6 +39,7 @@ export type FirmApplication = {
   createdAt: string;
   decidedAt: string | null;
   decidedBy: string | null;
+  plan: string | null;
   declineReason: string | null;
   /** Another firm already gave the same CAC or enrolment number. */
   sameNumberAs: string[];

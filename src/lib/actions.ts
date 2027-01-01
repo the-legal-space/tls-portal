@@ -2,6 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { postProblem } from "./credits";
+import { creditsOf } from "./data";
 import { addDays, isRealDay, lagosToday } from "./dates";
 import { product } from "@/config/product";
 import { checkFiles } from "./files";
@@ -162,6 +164,10 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
 
   // The same form sent twice, for example on slow internet, posts only once.
   if (!store.postedKeys.has(key)) {
+    // Checked here, in the same step as posting, so two lawyers cannot spend the same credits.
+    const { state, left } = creditsOf(me.firm);
+    const problem = postProblem(state, left, credits, me.member.role === "admin");
+    if (problem) return fail(problem);
     store.postedKeys.add(key);
     const update = { id: randomUUID(), caseId: found.id, postedBy: me.user.id, body, createdAt: now(), credits, ...(courtDate && { courtDate, courtBefore: found.nextCourtDate }) };
     store.updates.unshift(update);

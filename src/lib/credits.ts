@@ -1,28 +1,104 @@
-import { addMonths } from "./dates";
+import { LATE_DAYS, type PlanId } from "../config/plans";
+import { addDays, addMonthsToDay } from "./dates";
 
-/**
- * Each month brings new credits. They last for that month and the next one, then
- * they expire. The oldest credits are used first, so a firm loses as few as possible.
- * Months are written as 2026-12.
- */
-export function creditBalance(start: string, month: string, included: number, usedIn: (month: string) => number) {
-  let rolled = 0;
-  for (let m = start; ; m = addMonths(m, 1)) {
-    const used = usedIn(m);
-    const fromRolled = Math.min(used, rolled);
-    const fromNew = Math.min(used - fromRolled, included);
-    if (m >= month) {
-      return {
-        used,
-        total: rolled + included,
-        /** Left from last month. These expire when this month ends. */
-        rolledLeft: rolled - fromRolled,
-        /** Left from this month. These expire when next month ends. */
-        newLeft: included - fromNew,
-        /** Posted after the credits ran out. */
-        extra: used - fromRolled - fromNew,
-      };
+// Plans and credits, worked out from what a firm has paid. Days are Lagos days, as 2027-01-31.
+// An end day is the first day that is no longer paid for.
+
+export type Payment = {
+  id: string;
+  firmId: string;
+  kind: "plan" | "credits";
+  planId: PlanId | null;
+  /** 1 or 12 for a plan, 0 for extra credits. */
+  months: number;
+  /** For a plan, the credits for each month. */
+  credits: number;
+  /** In naira. Fixed when the payment starts. */
+  amount: number;
+  status: "waiting" | "paid" | "failed";
+  startedBy: string;
+  createdAt: string;
+  paidAt: string | null;
+  /** Set when a plan is paid. */
+  startsOn: string | null;
+  endsOn: string | null;
+};
+type PlanPayment = Payment & { startsOn: string; endsOn: string };
+export type PlanState = "none" | "active" | "late" | "ended";
+
+const plansIn = (payments: Payment[]) =>
+  payments
+    .filter((p): p is PlanPayment => p.kind === "plan" && p.status === "paid" && !!p.startsOn && !!p.endsOn)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+
+/** Where a firm stands today. */
+export function planStanding(payments: Payment[], today: string) {
+  const plans = plansIn(payments);
+  const last = plans.at(-1);
+  if (!last) return { state: "none" as PlanState, plan: null, next: null, endsOn: null, lastPostDay: null, monthStart: null, monthEnd: null };
+  const plan = plans.findLast((p) => p.startsOn <= today) ?? last;
+  let month = 0;
+  while (month + 1 < plan.months && addMonthsToDay(plan.startsOn, month + 1) <= today) month++;
+  const state: PlanState = today < last.endsOn ? "active" : today < addDays(last.endsOn, LATE_DAYS) ? "late" : "ended";
+  return {
+    state, plan,
+    /** Already paid for, and starts after this one. */
+    next: plans.find((p) => p.startsOn > today) ?? null,
+    endsOn: last.endsOn,
+    lastPostDay: addDays(last.endsOn, LATE_DAYS - 1),
+    monthStart: addMonthsToDay(plan.startsOn, month),
+    monthEnd: addMonthsToDay(plan.startsOn, month + 1),
+  };
+}
+
+/** A new plan follows the one before, so paying early or a few days late never changes the dates. */
+export function planDates(payments: Payment[], months: number, today: string) {
+  const { state, endsOn } = planStanding(payments, today);
+  const startsOn = endsOn && state !== "ended" ? endsOn : today;
+  return { startsOn, endsOn: addMonthsToDay(startsOn, months) };
+}
+
+export type Lot = { kind: "plan" | "extra"; amount: number; from: string; until: string | null };
+
+/** Each month of a plan brings credits that last that month and the next. Extra credits do not expire. */
+export function lotsFrom(payments: Payment[], dayOf: (iso: string) => string): Lot[] {
+  const extra = payments
+    .filter((p) => p.kind === "credits" && p.status === "paid" && p.paidAt)
+    .map((p): Lot => ({ kind: "extra", amount: p.credits, from: dayOf(p.paidAt!), until: null }));
+  const monthly = plansIn(payments).flatMap((p) =>
+    Array.from({ length: p.months }, (_, i): Lot => ({
+      kind: "plan", amount: p.credits, from: addMonthsToDay(p.startsOn, i), until: addMonthsToDay(p.startsOn, i + 2),
+    })));
+  return [...monthly, ...extra];
+}
+
+/** What is left today. The credits that expire first are used first, so a firm loses as few as possible. */
+export function creditsLeft(lots: Lot[], uses: { day: string; credits: number }[], today: string) {
+  const open = lots
+    .map((lot) => ({ ...lot, left: lot.amount }))
+    .sort((a, b) => (a.until ?? "9999").localeCompare(b.until ?? "9999") || a.from.localeCompare(b.from));
+  const live = (lot: Lot, day: string) => lot.from <= day && (!lot.until || day < lot.until);
+  for (const use of uses.toSorted((a, b) => a.day.localeCompare(b.day))) {
+    let need = use.credits;
+    for (const lot of open) {
+      if (need === 0) break;
+      if (!live(lot, use.day)) continue;
+      const taken = Math.min(need, lot.left);
+      lot.left -= taken;
+      need -= taken;
     }
-    rolled = included - fromNew;
   }
+  const now = open.filter((lot) => live(lot, today));
+  return { left: now.reduce((sum, lot) => sum + lot.left, 0), lots: now.filter((lot) => lot.left > 0) };
+}
+
+/** Why this update cannot be posted, or null. Clients can always read what was posted before. */
+export function postProblem(state: PlanState, left: number, cost: number, admin: boolean) {
+  const who = (admins: string, others: string) => (admin ? admins : others);
+  if (state === "none") return `Your firm has no plan yet. ${who("Choose one on the Credits page.", "Ask your admin to choose one.")}`;
+  if (state === "ended") return `Your firm's plan has ended. ${who("Renew it on the Credits page.", "Ask your admin to renew it.")}`;
+  if (left < cost) {
+    return `This update needs ${cost} ${cost === 1 ? "credit" : "credits"} and you have ${left}. ${who("Buy more on the Credits page.", "Ask your admin to buy more.")}`;
+  }
+  return null;
 }

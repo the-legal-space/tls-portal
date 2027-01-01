@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PostForm } from "@/components/post-form";
 import { Bone, darkPill, Loading, Notice, PageTitle } from "@/components/ui";
-import { getCases, getCredits, getLawyer } from "@/lib/data";
+import { getBilling, getCases, getLawyer } from "@/lib/data";
+import { postProblem } from "@/lib/credits";
 import { lagosToday } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Post update" };
@@ -20,11 +21,19 @@ export default function PostPage({ searchParams }: PageProps<"/post">) {
 }
 
 async function Form({ searchParams }: Pick<PageProps<"/post">, "searchParams">) {
-  const [{ case: picked }, lawyer, cases, credits] = await Promise.all([searchParams, getLawyer(), getCases(), getCredits()]);
+  const [{ case: picked }, lawyer, cases, { admin, credits }] = await Promise.all([searchParams, getLawyer(), getCases(), getBilling()]);
   if (cases.length === 0) {
     return (
       <Notice title="No cases yet" action={<Link href="/cases/new?next=post" className={darkPill}>Add a case</Link>}>
         Add a client and case first. Then you can post an update.
+      </Notice>
+    );
+  }
+  const problem = postProblem(credits.state, credits.left, 1, admin);
+  if (problem) {
+    return (
+      <Notice title="You cannot post right now" action={<Link href="/credits" className={darkPill}>{admin ? "Go to credits" : "See credits"}</Link>}>
+        {problem} Your clients can still see their cases.
       </Notice>
     );
   }
@@ -35,7 +44,7 @@ async function Form({ searchParams }: Pick<PageProps<"/post">, "searchParams">) 
       firmName={lawyer.firm.name}
       today={lagosToday()}
       pickedId={pickedId}
-      creditsLeft={credits.rolledLeft + credits.newLeft}
+      creditsLeft={credits.left}
       cases={cases.map(({ id, title, clientName, status, nextCourtDate }) => ({ id, title, clientName, status, nextCourtDate }))}
     />
   );

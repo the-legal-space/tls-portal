@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { clientOf, creditsOf, getLawyer, myFirms, ready, toRow } from "./data";
-import { addDays, formatDate, untilLabel } from "./dates";
+import { addDays, daysUntil, formatDate, untilLabel } from "./dates";
 import { memberState, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
 import { initialsOf, store } from "./sample-store";
 import { lawyerSession } from "./session";
@@ -73,14 +73,24 @@ export function noticesFor({ user, firm, member }: Me): FirmNotice[] {
         title: "Check your team", text: "Do all your lawyers still work here?",
       });
     }
-    const credits = creditsOf(firm);
-    const left = credits.rolledLeft + credits.newLeft;
-    if (left <= credits.included / 10) {
-      found.push({
-        key: `credits:${credits.month}:${left === 0 ? "none" : "low"}`, kind: "credits", at: new Date(`${credits.month}-01`).toISOString(), href: "/credits",
-        title: left === 0 ? "You have no credits left" : "Your credits are low",
-        text: left === 0 ? "You can still post. We count the extra." : `You have ${left} left this month.`,
-      });
+    const { state, plan, next, endsOn, lastPostDay, monthStart, left } = creditsOf(firm);
+    const say = (key: string, day: string, title: string, text: string) =>
+      found.push({ key, kind: "credits", at: new Date(day).toISOString(), href: "/credits", title, text });
+    if (!plan || !endsOn || !monthStart) {
+      say("plan:none", firm.decidedAt ?? firm.createdAt, "Choose a plan", "Your lawyers can post updates once you have one.");
+    } else if (state === "ended") {
+      say(`plan:ended:${endsOn}`, addDays(lastPostDay, 1), "Your plan has ended", "You cannot post updates. Your clients can still see their cases. Renew to carry on.");
+    } else {
+      if (state === "late") {
+        say(`plan:late:${endsOn}`, endsOn, "Your plan needs to be renewed", `You can post until ${formatDate(lastPostDay)}.`);
+      } else if (!next && daysUntil(endsOn) <= 5) {
+        say(`plan:soon:${endsOn}`, addDays(endsOn, -5), "Your plan ends soon", `It is paid until ${formatDate(endsOn)}. Renew it so your lawyers can keep posting.`);
+      }
+      if (left <= plan.credits / 10) {
+        say(`credits:${monthStart}:${left === 0 ? "none" : "low"}`, monthStart,
+          left === 0 ? "You have no credits left" : "Your credits are low",
+          left === 0 ? "Buy more to post updates." : `You have ${left} left.`);
+      }
     }
   }
 

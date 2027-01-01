@@ -51,6 +51,7 @@ async function Applications() {
                   <span className="block font-semibold break-words">{f.name}</span>
                   <span className="mt-1 block leading-relaxed text-muted">
                     {f.decidedAt && formatDate(f.decidedAt)}, {f.decidedBy}
+                    {f.plan && <span className="block">{f.plan}</span>}
                     {f.declineReason && <span className="block break-words">{f.declineReason}</span>}
                   </span>
                 </span>

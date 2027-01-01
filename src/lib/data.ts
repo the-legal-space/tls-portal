@@ -2,9 +2,10 @@ import "server-only";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { planOf } from "@/config/plans";
 import { product } from "@/config/product";
-import { creditBalance } from "./credits";
-import { addDays, addMonths, daysSince, daysUntil, lagosToday } from "./dates";
+import { creditsLeft, lotsFrom, planStanding, type Payment } from "./credits";
+import { addDays, addMonths, daysSince, daysUntil, formatDate, lagosToday } from "./dates";
 import { loginButtonCode } from "./login-button";
 import { firmBySlug, firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
 import { samplePdf, store, type SampleCase, type SampleFirm } from "./sample-store";
@@ -330,6 +331,14 @@ export async function getWaiting() {
 }
 
 /** For our own staff. Holds what the firm told us, and never any case. */
+/** What TLS staff see about a firm's plan. */
+function planLine(firm: SampleFirm) {
+  if (firm.status !== "approved") return null;
+  const { state, plan, endsOn } = planStanding(store.payments.filter((p) => p.firmId === firm.id), lagosToday());
+  if (!plan || !endsOn) return "No plan yet";
+  return `${planOf(plan.planId)!.name} plan, ${state === "active" ? "paid until" : "ended on"} ${formatDate(endsOn)}`;
+}
+
 export async function getApplications(): Promise<FirmApplication[]> {
   if (!(await staffSession())) redirect("/login");
   const { empty } = await ready();
@@ -342,7 +351,7 @@ export async function getApplications(): Promise<FirmApplication[]> {
         id: f.id, name: f.name, kind: f.kind, status: f.status,
         contactName: contact.name, contactEmail: contact.email, contactPhone: f.contactPhone,
         cacNumber: f.cacNumber, enrolmentNumber: f.enrolmentNumber,
-        createdAt: f.createdAt, decidedAt: f.decidedAt,
+        createdAt: f.createdAt, decidedAt: f.decidedAt, plan: planLine(f),
         decidedBy: f.decidedBy ? userOf(f.decidedBy).name : null, declineReason: f.declineReason,
         sameNumberAs: store.firms
           .filter((o) => o.id !== f.id && (
@@ -354,35 +363,61 @@ export async function getApplications(): Promise<FirmApplication[]> {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export async function getCredits() {
-  const { firm } = await getLawyer();
+/** One update uses one credit, or more with a voice note. Days follow Lagos time. */
+export function creditsOf(firm: SampleFirm, empty = false) {
+  const mine = new Set(store.cases.filter((c) => c.firmId === firm.id).map((c) => c.id));
+  const dayOf = (iso: string) => lagosToday(Date.parse(iso));
+  const uses = empty ? [] : store.updates.filter((u) => mine.has(u.caseId)).map((u) => ({ day: dayOf(u.createdAt), credits: u.credits }));
+  const payments = empty ? [] : store.payments.filter((p) => p.firmId === firm.id);
+  const today = lagosToday();
+  const standing = planStanding(payments, today);
+  const used = (from: string, to: string) => uses.reduce((sum, u) => (u.day >= from && u.day < to ? sum + u.credits : sum), 0);
+  const month = today.slice(0, 7);
+  const started = dayOf(firm.createdAt).slice(0, 7);
+  return {
+    ...standing,
+    ...creditsLeft(lotsFrom(payments, dayOf), uses, today),
+    /** Since this month of the plan began. */
+    used: standing.monthStart ? used(standing.monthStart, addDays(today, 1)) : 0,
+    past: [1, 2, 3, 4, 5, 6]
+      .map((n) => addMonths(month, -n))
+      .filter((m) => m >= started)
+      .map((m) => ({ month: m, used: used(`${m}-01`, `${addMonths(m, 1)}-01`) })),
+  };
+}
+
+const paymentView = (p: Payment) => ({
+  id: p.id, kind: p.kind, status: p.status, amount: p.amount, credits: p.credits, months: p.months,
+  startsOn: p.startsOn, endsOn: p.endsOn, at: p.paidAt ?? p.createdAt,
+  number: p.id.replaceAll("-", "").slice(-10).toUpperCase(),
+  title: p.kind === "credits" ? `${p.credits} extra credits` : `${planOf(p.planId)!.name} plan, ${p.months === 12 ? "1 year" : "1 month"}`,
+});
+
+/** Only admins see money. */
+export async function getBilling() {
+  const { firm, member } = await getLawyer();
+  const { empty } = await ready();
+  const admin = member.role === "admin";
+  const payments = !admin || empty ? [] : store.payments.filter((p) => p.firmId === firm.id && p.status !== "waiting").map(paymentView);
+  return { admin, credits: creditsOf(firm, empty), payments: payments.sort((a, b) => b.at.localeCompare(a.at)) };
+}
+
+/** For the pages where an admin picks what to pay for. */
+export async function getPayChoice() {
+  const { firm, member } = await getLawyer();
+  if (member.role !== "admin") redirect("/credits");
   const { empty } = await ready();
   return creditsOf(firm, empty);
 }
 
-/** One update uses one credit, or more with a voice note. Months follow Lagos time. */
-export function creditsOf(firm: SampleFirm, empty = false) {
-  const mine = new Set(store.cases.filter((c) => c.firmId === firm.id).map((c) => c.id));
-  const used = new Map<string, number>();
-  for (const u of empty ? [] : store.updates) {
-    if (!mine.has(u.caseId)) continue;
-    const month = lagosToday(Date.parse(u.createdAt)).slice(0, 7);
-    used.set(month, (used.get(month) ?? 0) + u.credits);
-  }
-  const month = lagosToday().slice(0, 7);
-  const started = lagosToday(Date.parse(firm.createdAt)).slice(0, 7);
-  return {
-    month,
-    ...creditBalance(started, month, product.monthlyCredits, (m) => used.get(m) ?? 0),
-    included: product.monthlyCredits,
-    renewsOn: `${addMonths(month, 1)}-01`,
-    rolledEnd: addDays(`${addMonths(month, 1)}-01`, -1),
-    newEnd: addDays(`${addMonths(month, 2)}-01`, -1),
-    past: [1, 2, 3, 4, 5, 6]
-      .map((n) => addMonths(month, -n))
-      .filter((m) => m >= started)
-      .map((m) => ({ month: m, used: used.get(m) ?? 0 })),
-  };
+/** One payment. Another firm's looks the same as one that does not exist. */
+export async function getPayment(id: string) {
+  const { firm, member } = await getLawyer();
+  if (member.role !== "admin") redirect("/credits");
+  await ready();
+  const payment = store.payments.find((p) => p.id === id && p.firmId === firm.id);
+  if (!payment) notFound();
+  return { ...paymentView(payment), firmName: firm.name, paidBy: userOf(payment.startedBy).name };
 }
 
 export async function getProfile() {

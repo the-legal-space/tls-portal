@@ -6,10 +6,10 @@ export const product = {
   website: "",
   /** Where this portal lives, for example "https://portal.example.com". Goes into the Client Login button. */
   address: "",
-  /** Credits a firm gets each month. An example figure: the price is not agreed yet. */
-  monthlyCredits: 300,
-  /** What an update costs with a voice note. Without one it costs 1. */
-  voiceCredits: 70,
+  /** What an update costs with a voice note. Without one it costs 1. Plans and prices are in plans.ts. */
+  voiceCredits: 10,
+  /** Our own pay page, where no money moves. Must be false before a real firm uses this. */
+  testPayments: true,
   voiceMinutes: 5,
   description: "Case updates from your law firm.",
 };

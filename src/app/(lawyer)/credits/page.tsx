@@ -1,16 +1,20 @@
+import { ChevronRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { Bone, Detail, FolderCard, Loading, noteBox, PageTitle } from "@/components/ui";
+import { Bone, darkPill, Detail, FolderCard, lightPill, Loading, noteBox, PageTitle, type Tone } from "@/components/ui";
+import { naira, planOf } from "@/config/plans";
 import { product } from "@/config/product";
-import { getCredits } from "@/lib/data";
-import { formatDate, formatMonth } from "@/lib/dates";
+import type { PlanState } from "@/lib/credits";
+import { getBilling } from "@/lib/data";
+import { addDays, formatDate, formatMonth } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Credits" };
 
 export default function CreditsPage() {
   return (
     <>
-      <PageTitle first="Your" note={`An update uses 1 credit, or ${product.voiceCredits} with a voice note. Credits you do not use roll over to the next month, then expire.`}>credits</PageTitle>
+      <PageTitle first="Your" note={`An update uses 1 credit, or ${product.voiceCredits} with a voice note. Plan credits you do not use roll over to the next month, then expire.`}>credits</PageTitle>
       <Suspense fallback={<Loading><Bone className="h-64" /><Bone className="mt-6 h-64" /></Loading>}>
         <Credits />
       </Suspense>
@@ -18,64 +22,123 @@ export default function CreditsPage() {
   );
 }
 
+const stateLook: Record<PlanState, { tone: Tone; side: string }> = {
+  none: { tone: "rose", side: "No plan" },
+  active: { tone: "sky", side: "Active" },
+  late: { tone: "rose", side: "Renew now" },
+  ended: { tone: "rose", side: "Ended" },
+};
+
 async function Credits() {
-  const { month, used, total, rolledLeft, newLeft, extra, included, renewsOn, rolledEnd, newEnd, past } = await getCredits();
-  const left = rolledLeft + newLeft;
+  const { admin, credits, payments } = await getBilling();
+  const { state, plan, next, endsOn, lastPostDay, monthStart, monthEnd, left, lots, used, past } = credits;
+  const canPost = state === "active" || state === "late";
+  const details = plan && planOf(plan.planId)!;
+  const ask = admin ? "" : " Ask your admin.";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
       <div className="grid min-w-0 gap-6">
-        <FolderCard tone={left === 0 ? "rose" : "mint"} title={formatMonth(month)}>
+        {!canPost || state === "late" ? (
+          <p role="status" className="rounded-card bg-rose px-6 py-5 text-sm leading-relaxed font-medium">
+            {state === "none" && `Your firm needs a plan before you can post updates.${ask}`}
+            {state === "late" && lastPostDay && `Your plan ended on ${formatDate(endsOn!)}. You can post until ${formatDate(lastPostDay)}.${ask}`}
+            {state === "ended" && `Your plan has ended, so you cannot post updates. Your clients can still see their cases.${ask}`}
+          </p>
+        ) : null}
+
+        <FolderCard tone={left === 0 || !canPost ? "rose" : "mint"} title="Credits left">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-5xl font-bold tracking-tight">{left}</span>
             <span className="text-muted">{left === 1 ? "credit" : "credits"} left</span>
           </p>
-          <div
-            role="progressbar"
-            aria-label="Credits used this month"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={Math.min(used, total)}
-            className="mt-6 h-3 overflow-hidden rounded-full bg-head"
-          >
-            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.min((used / total) * 100, 100)}%` }} />
-          </div>
-          <p className="mt-4 text-sm font-semibold">{used} of {total} used</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted">You get {included} new credits on {formatDate(renewsOn)}.</p>
-          <dl className="mt-6 grid gap-5 border-t border-line pt-6 @md:grid-cols-2">
-            {total > included && (
-              <Detail label="Rolled over from last month">
-                {rolledLeft} left
-                {rolledLeft > 0 && <span className="mt-0.5 block font-normal text-muted">Expires after {formatDate(rolledEnd)}</span>}
-              </Detail>
-            )}
-            <Detail label="New this month">
-              {newLeft} left
-              {newLeft > 0 && <span className="mt-0.5 block font-normal text-muted">Expires after {formatDate(newEnd)}</span>}
-            </Detail>
-          </dl>
-          {extra > 0 && (
-            <p className="mt-5 rounded-2xl bg-rose px-5 py-4 text-sm leading-relaxed font-medium">
-              You have used {extra} more than your {total} credits. You can still post updates.
-            </p>
+          {plan && monthStart && (
+            <>
+              <div
+                role="progressbar" aria-label="Credits used" aria-valuemin={0} aria-valuemax={used + left} aria-valuenow={used}
+                className="mt-6 h-3 overflow-hidden rounded-full bg-head"
+              >
+                <div className="h-full rounded-full bg-ink" style={{ width: `${used + left ? (used / (used + left)) * 100 : 0}%` }} />
+              </div>
+              <p className="mt-4 text-sm font-semibold">{used} used since {formatDate(monthStart)}</p>
+            </>
+          )}
+          {lots.length > 0 && (
+            <dl className="mt-6 grid gap-5 border-t border-line pt-6 @md:grid-cols-2">
+              {lots.map((lot, i) => (
+                <Detail key={i} label={lot.kind === "extra" ? "Extra credits" : `From ${formatDate(lot.from)}`}>
+                  {lot.left} left
+                  <span className="mt-0.5 block font-normal text-muted">
+                    {lot.until ? `Use by ${formatDate(addDays(lot.until, -1))}` : "Do not expire"}
+                  </span>
+                </Detail>
+              ))}
+            </dl>
+          )}
+          {admin && canPost && (
+            <Link href="/credits/extra" className={`${left === 0 ? darkPill : lightPill} mt-6 w-full sm:w-auto`}>
+              Buy extra credits <Plus className="size-4" aria-hidden="true" />
+            </Link>
           )}
         </FolderCard>
-        <p className={noteBox}>Test mode. {included} credits a month is an example. You are not charged.</p>
+
+        {admin && payments.length > 0 && (
+          <FolderCard tone="plain" title="Payments">
+            <ul className="-my-5 divide-y divide-line text-sm">
+              {payments.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/credits/receipt/${p.id}`} className="group flex items-center gap-4 py-5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold break-words group-hover:underline">{p.title}</span>
+                      <span className="mt-1 block text-muted">{formatDate(p.at)}{p.status === "failed" && ". Not paid"}</span>
+                    </span>
+                    <span className={`shrink-0 font-semibold ${p.status === "failed" ? "text-muted line-through" : ""}`}>{naira(p.amount)}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </FolderCard>
+        )}
       </div>
 
-      <FolderCard tone="lilac" title="Past months">
-        {past.length === 0 ? (
-          <p className="text-sm leading-relaxed text-muted">This is your first month.</p>
-        ) : (
-          <ul className="-my-5 divide-y divide-line text-sm">
-            {past.map((p) => (
-              <li key={p.month} className="flex items-center justify-between gap-4 py-5">
-                <span className="font-semibold">{formatMonth(p.month)}</span>
-                <span className="shrink-0 text-muted">{p.used} used</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </FolderCard>
+      <div className="grid min-w-0 gap-6">
+        <FolderCard tone={stateLook[state].tone} title="Plan" side={stateLook[state].side}>
+          {details && plan && endsOn ? (
+            <>
+              <p className="text-lg leading-snug font-semibold">{details.name}</p>
+              <dl className="mt-6 grid gap-5 border-t border-line pt-6">
+                <Detail label="Credits each month">{plan.credits}</Detail>
+                <Detail label={canPost && state !== "late" ? "Paid until" : "Ended on"}>{formatDate(endsOn)}</Detail>
+                {state === "active" && monthEnd && (monthEnd < endsOn) && <Detail label="Next credits">{formatDate(monthEnd)}</Detail>}
+                {next && <Detail label="Next plan, already paid">{planOf(next.planId)!.name}, from {formatDate(next.startsOn)}</Detail>}
+              </dl>
+            </>
+          ) : (
+            <p className="text-sm leading-relaxed text-muted">Pick a plan to start posting updates.</p>
+          )}
+          {admin && !next && (
+            <Link href="/credits/plan" className={`${state === "active" ? lightPill : darkPill} mt-6 w-full`}>
+              {state === "none" ? "Choose a plan" : "Renew or change plan"}
+            </Link>
+          )}
+        </FolderCard>
+
+        <FolderCard tone="lilac" title="Used in past months">
+          {past.length === 0 ? (
+            <p className="text-sm leading-relaxed text-muted">This is your first month.</p>
+          ) : (
+            <ul className="-my-5 divide-y divide-line text-sm">
+              {past.map((p) => (
+                <li key={p.month} className="flex items-center justify-between gap-4 py-5">
+                  <span className="font-semibold">{formatMonth(p.month)}</span>
+                  <span className="shrink-0 text-muted">{p.used} used</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </FolderCard>
+        {product.testPayments && <p className={noteBox}>Test mode. No real money is taken.</p>}
+      </div>
     </div>
   );
 }

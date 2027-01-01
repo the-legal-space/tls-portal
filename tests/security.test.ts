@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, test } from "vitest";
 
@@ -14,7 +14,7 @@ const UPDATE_A1 = id(51);
 
 const TABLES = [
   "firms", "firm_members", "clients", "cases", "case_clients",
-  "updates", "documents", "messages", "activity_log", "firm_invites", "voice_notes", "notices_read", "update_edits",
+  "updates", "documents", "messages", "activity_log", "firm_invites", "voice_notes", "notices_read", "update_edits", "payments",
 ];
 const SERVER_ONLY = ["firm_records", "platform_staff"];
 
@@ -46,7 +46,7 @@ beforeAll(async () => {
     alter default privileges in schema public
       grant all on tables to anon, authenticated, service_role;
   `);
-  await db.exec(readFileSync("supabase/migrations/20261231000001_tables_and_security.sql", "utf8"));
+  for (const file of readdirSync("supabase/migrations").sort()) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   await db.exec(`
     insert into auth.users values
       ('${LAWYER_A}', null, null), ('${LAWYER_B}', null, null), ('${ADMIN_A}', null, null),
@@ -86,6 +86,8 @@ beforeAll(async () => {
       ('${FIRM_A}', '${ADMIN_A}', 'a'), ('${FIRM_A}', '${LAWYER_A}', 'b'), ('${FIRM_B}', '${LAWYER_B}', 'c');
     insert into messages (firm_id, client_id, type, channel, update_id) values
       ('${FIRM_A}', '${CLIENT_A1}', 'new_update', 'whatsapp', '${UPDATE_A1}');
+    insert into payments (firm_id, kind, plan_id, months, credits, amount_naira, started_by) values
+      ('${FIRM_A}', 'plan', 'firm', 1, 200, 15000, '${ADMIN_A}'), ('${FIRM_B}', 'plan', 'solo', 1, 80, 7500, '${LAWYER_B}');
     insert into firm_invites (firm_id, email, token_hash, invited_by) values
       ('${FIRM_A}', 'new@a.test', 'hash-a', '${ADMIN_A}'), ('${FIRM_B}', 'new@b.test', 'hash-b', '${LAWYER_B}');
     insert into activity_log (firm_id, actor_type, action) values
@@ -109,7 +111,7 @@ describe("firms are kept apart", () => {
 
   test("firm A cannot post on a firm B case, even with its own firm id", async () => {
     await expect(
-      as(LAWYER_A, `insert into updates (firm_id, case_id, body, posted_by)
+      db.exec(`insert into updates (firm_id, case_id, body, posted_by)
         values ('${FIRM_A}', '${CASE_B1}', 'x', '${LAWYER_A}')`),
     ).rejects.toThrow(/foreign key/);
   });
@@ -136,8 +138,6 @@ describe("firms are kept apart", () => {
 describe("lawyers", () => {
   test("can add a case, post an update and set a court date in their firm", async () => {
     expect(await as(LAWYER_A, `insert into cases (firm_id, title) values ('${FIRM_A}', 'x') returning id`)).toHaveLength(1);
-    expect(await as(LAWYER_A, `insert into updates (firm_id, case_id, body, posted_by)
-      values ('${FIRM_A}', '${CASE_A1}', 'x', '${LAWYER_A}') returning id`)).toHaveLength(1);
     expect(await as(LAWYER_A, `update cases set next_court_date = '2030-01-01' where id = '${CASE_A1}' returning id`)).toHaveLength(1);
   });
 
@@ -157,7 +157,7 @@ describe("lawyers", () => {
     await expect(
       as(LAWYER_A, `insert into updates (firm_id, case_id, body, posted_by)
         values ('${FIRM_A}', '${CASE_A1}', 'x', '${ADMIN_A}')`),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied/);
   });
 
   test("cannot make themselves admin, edit the firm or read the log", async () => {
@@ -268,7 +268,7 @@ describe("clients", () => {
     await expect(
       as(OTHER, `insert into updates (firm_id, case_id, body, posted_by)
         values ('${FIRM_A}', '${CASE_A2}', 'x', '${OTHER}')`),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied/);
     expect(await as(OTHER, `update cases set title = 'x' returning id`)).toEqual([]);
     expect(await as(OTHER, `update clients set phone = '+2348000000001' returning id`)).toEqual([]);
   });
@@ -364,12 +364,12 @@ describe("a removed update", () => {
 });
 
 describe("voice notes", () => {
-  test("a lawyer can post an update but cannot choose what it costs", async () => {
-    const values = `'${FIRM_A}', '${CASE_A1}', 'x', '${LAWYER_A}'`;
-    expect(await as(LAWYER_A, `insert into updates (firm_id, case_id, body, posted_by) values (${values}) returning credits`)).toEqual([{ credits: 1 }]);
-    await expect(
-      as(LAWYER_A, `insert into updates (firm_id, case_id, body, posted_by, credits) values (${values}, 1)`),
-    ).rejects.toThrow(/permission denied/);
+  test("only the server posts an update, so nobody can skip the plan or the cost", async () => {
+    for (const user of [LAWYER_A, ADMIN_A]) {
+      await expect(
+        as(user, `insert into updates (firm_id, case_id, body, posted_by) values ('${FIRM_A}', '${CASE_A1}', 'x', '${user}')`),
+      ).rejects.toThrow(/permission denied/);
+    }
   });
 
   test("only the server can add, change or delete one", async () => {
@@ -382,5 +382,29 @@ describe("voice notes", () => {
 
   test("cannot be longer than 5 minutes", async () => {
     await expect(db.query(`update voice_notes set seconds = 301`)).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe("payments", () => {
+  test("only admins see them", async () => {
+    for (const user of [LAWYER_A, SHARED, OTHER]) expect(await as(user, "select id from payments")).toEqual([]);
+  });
+
+  test("nobody signed in can add or change one", async () => {
+    for (const sql of [
+      `insert into payments (firm_id, kind, months, credits, amount_naira, started_by) values ('${FIRM_A}', 'credits', 0, 20, 2000, '${ADMIN_A}')`,
+      "update payments set status = 'paid'", "update payments set credits = 9999", "delete from payments",
+    ]) await expect(as(ADMIN_A, sql)).rejects.toThrow(/permission denied/);
+  });
+
+  test("a paid one has its dates, and then not even the server can change it", async () => {
+    const pay = "update payments set status = 'paid', paid_at = now()";
+    const mine = `where firm_id = '${FIRM_A}'`;
+    await expect(db.exec(`${pay} ${mine}`)).rejects.toThrow(/check constraint/);
+    await db.transaction(async (tx) => {
+      await tx.exec(`${pay}, starts_on = '2027-01-10', ends_on = '2027-02-10' ${mine}`);
+      await expect(tx.exec(`update payments set amount_naira = 1 ${mine}`)).rejects.toThrow(/cannot be changed/);
+      await tx.rollback();
+    });
   });
 });
