@@ -1,5 +1,6 @@
 "use server";
 
+import { product } from "@/config/product";
 import { randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -97,6 +98,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (!isEmail(email)) return { error: "Check your email address." };
   const problem = passwordProblem(password);
   if (problem) return { error: problem };
+  if (form.get("terms") !== "yes") return { error: "Agree to the Terms to sign up." };
   const hash = await hashPassword(password);
   // After the wait, so the same form sent twice makes one account.
   if (store.users.some((u) => u.email === email)) return { error: "You cannot sign up with this email. If you have an account, log in." };
@@ -110,6 +112,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     kind: solo ? "solo" : "firm", status: "pending", createdAt: now(),
     contactId: user.id, contactPhone: phone, cacNumber: cac, enrolmentNumber: enrolment,
     checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: now(), autoRenew: null,
+    terms: { at: now(), from: product.termsFrom },
   });
   store.members.push({ firmId, userId: user.id, role: "admin", lastLoginAt: null, allowedAt: now(), removedAt: null });
   store.activity.push({ at: now(), firmId, actor: "lawyer", actorId: user.id, action: "sign_up" });

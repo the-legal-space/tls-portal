@@ -21,7 +21,7 @@ export function ClientFields() {
       </div>
       <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-2xl bg-canvas p-5 text-sm leading-relaxed">
         <input type="checkbox" name="consent" value="yes" required className="mt-0.5 size-5 shrink-0 accent-ink" />
-        The client agreed to get WhatsApp messages about their case.
+        The client agreed to get messages about their case by WhatsApp or SMS.
       </label>
     </>
   );

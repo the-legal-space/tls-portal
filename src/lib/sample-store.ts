@@ -36,6 +36,8 @@ export type SampleFirm = Omit<Firm, "logo"> & {
   declineReason: string | null;
   teamCheckedAt: string;
   autoRenew: AutoRenew | null;
+  /** When they agreed to the Terms, and the day those Terms started. */
+  terms: { at: string; from: string } | null;
 };
 export type SampleMember = {
   firmId: string;
@@ -160,7 +162,7 @@ function build(): Store {
     s.firms.push({
       slug: slugFor(f.name, (x) => s.firms.some((o) => o.slug === x)), initials: initialsOf(f.name), colour: "#1A56DB", logo: null, kind: "firm", createdAt: ago(days),
       contactPhone: "+2348000000100", cacNumber: "BN 0000001", enrolmentNumber: "SCN 000001",
-      checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: ago(31), autoRenew: null, ...f,
+      checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: ago(31), autoRenew: null, terms: null, ...f,
     });
   const member = (firmId: string, userId: string, role: Role, lastLogin: number | null) =>
     s.members.push({

@@ -70,8 +70,21 @@
       var(--wave-colour) url("/wave-small.webp") top center / auto 16rem no-repeat;
     background-blend-mode: normal, screen;
   }
+  /* A tall tile on a phone: the dots fill it. */
+  .wave.wave-tall {
+    background: linear-gradient(0deg, var(--wave-colour) 12%, transparent 60%), var(--wave-colour) url("/wave.webp") 68% center / cover no-repeat;
+    background-blend-mode: normal, screen;
+  }
+  /* The dots stay at the edges, so words in the middle are easy to read. */
+  .wave-quiet,
+  .wave.wave-quiet {
+    background:
+      radial-gradient(closest-side, var(--wave-colour) 55%, transparent) center / 120% 130% no-repeat,
+      var(--wave-colour) url("/wave.webp") center / cover no-repeat;
+    background-blend-mode: normal, screen;
+  }
   @media (width >= 40rem) {
-    .wave {
+    .wave:not(.wave-quiet) {
       background: var(--wave-colour) url("/wave.webp") center / cover no-repeat;
       background-blend-mode: screen;
     }

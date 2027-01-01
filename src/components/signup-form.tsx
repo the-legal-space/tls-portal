@@ -92,6 +92,10 @@ export function SignUpForm() {
           <input id="email" name="email" type="email" required autoComplete="username" className={input} />
         </div>
         <PasswordField isNew />
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <input type="checkbox" name="terms" value="yes" required className="size-5 shrink-0 accent-ink" />
+          <span>I agree to the <a href="/terms" target="_blank" className="font-semibold">Terms</a></span>
+        </label>
         <p className="text-sm leading-relaxed text-muted">We check every firm and lawyer before they can use the portal. This keeps client information safe.</p>
         <FormError>{state.error}</FormError>
         <div className="grid grid-cols-[auto_1fr] gap-3">

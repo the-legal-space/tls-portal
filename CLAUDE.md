@@ -31,6 +31,13 @@ The client phone number page has an "I am a lawyer" button to `/login`, and "I a
 
 One SMS name and one WhatsApp number serve all firms, so both need a neutral name.
 
+### Microsite (Oluwaseun, 1 January 2027)
+
+* `/` is the public page for law firms and `/terms` holds the Terms. Shared parts are in `src/components/site.tsx`. It sells to lawyers, so our logo shows here. Client pages never link to it.
+* The look is his bento references: big rounded tiles in the portal's own colours, with the phone and small pictures drawn in code. Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
+* Search engines are kept out while `testPayments` is true.
+* Sign up needs a tick for the Terms. We save when, and which Terms. Change `termsFrom` in `src/config/product.ts` when the Terms change. A lawyer must check the Terms before a real firm signs up.
+
 ## 2. Who does what
 
 * Oluwaseun: design and the app, using Claude Code.
@@ -42,7 +49,7 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 Keep it this short.
 
 **Lawyer**
-1. Add the client: name, phone number, case name. Tick that the client agreed to get WhatsApp messages.
+1. Add the client: name, phone number, case name. Tick that the client agreed to get messages by WhatsApp or SMS.
 2. Post an update: pick the case, type one line or tap a ready one, add the next court date if there is one.
 3. Tap Send.
 
@@ -138,7 +145,7 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 
 **Remove update:** for an update on the wrong case or with the wrong files. Only the lawyer who posted it, or an admin. The client loses the words, files and voice note at once, a waiting message is cancelled, and a court date it set goes back to the one before. The firm keeps all of it on the case page, marked Removed. The credits stay used and it cannot be undone. Any new client page must leave out updates with `removedAt`.
 
-**Client Login button:** in Settings, for admins. One line of plain code with no script, opening the firm's own login page in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.
+**Client Login button:** in Settings, for admins. One line of plain code with no script, opening the firm's own login page in a new tab. `address` in `src/config/product.ts` is caseupdate.thelegalspace.com.
 
 **Nav:** follows Oluwaseun's Infinitekala reference: a black panel that touches the left, top and bottom edges with square corners (1 January 2027), grey items, the current page in light blue with a small mark at the edge. Laptops can fold it to icons, tablets always show icons, phones have a bottom bar and the full panel under Menu.
 
@@ -253,7 +260,7 @@ Version 1 is done when a lawyer can post an update in under a minute, the client
 None of these stop steps 1 to 6.
 
 * Who takes payments: Paystack or Bash.
-* Final name. Search CAC and the trademark registry first. Oluwaseun owns thelegalspace.com, so the portal can live at portal.thelegalspace.com (suggested).
+* Final name. Search CAC and the trademark registry first. The portal lives at caseupdate.thelegalspace.com.
 * First firm to test with.
 
 ## 13. How to work with Oluwaseun
