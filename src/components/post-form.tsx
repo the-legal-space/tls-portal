@@ -7,7 +7,7 @@ import { postUpdate, type PostState } from "@/lib/actions";
 import { formatDate } from "@/lib/dates";
 import { ACCEPT, checkFiles } from "@/lib/files";
 import type { CaseRow } from "@/lib/types";
-import { product } from "@/config/product";
+import { costOf, count } from "@/config/plans";
 import { field, FormError } from "./fields";
 import { darkPill, FolderCard, lightPill } from "./ui";
 import { VoiceRecorder, type Recording } from "./voice-recorder";
@@ -52,7 +52,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
   const [voice, setVoice] = useState<Recording | null>(null);
   const [recording, setRecording] = useState(false);
   const fileProblem = checkFiles(files);
-  const cost = voice ? product.voiceCredits : 1;
+  const cost = costOf(voice !== null);
   const over = cost - creditsLeft;
   const open = cases.filter((c) => c.status !== "concluded");
   const concluded = cases.filter((c) => c.status === "concluded");
@@ -73,7 +73,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
           {state.files > 0 && ` ${state.files} ${state.files === 1 ? "file was" : "files were"} added.`}
           {state.voice && " Your voice note was added."}
         </p>
-        <p className="mt-4 text-sm font-semibold">{state.credits} {state.credits === 1 ? "credit" : "credits"} used</p>
+        <p className="mt-4 text-sm font-semibold">{state.credits} credits used</p>
         <p className="mx-auto mt-4 max-w-sm rounded-2xl bg-head px-5 py-4 text-sm">
           Test mode. The message was saved but not sent.
         </p>
@@ -221,7 +221,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
 
       <p className="text-sm leading-relaxed text-muted">
         <span className="mb-3 block font-semibold text-ink">
-          This update uses {cost} {cost === 1 ? "credit" : "credits"}. You have {creditsLeft} left.
+          This update uses {cost} credits. You have {count(creditsLeft)} left.
           {over > 0 && <span className="block text-danger">You need {over} more. Delete the voice note, or buy credits on the Credits page.</span>}
         </span>
         Message to {picked?.clientName ?? "your client"}: You have a new case update from {firmName}. Tap to view.

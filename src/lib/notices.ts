@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { count, UPDATE_CREDITS, updatesIn } from "@/config/plans";
 import { clientOf, creditsOf, getLawyer, myFirms, ready, toRow } from "./data";
 import { addDays, daysUntil, formatDate, untilLabel } from "./dates";
 import { memberState, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
@@ -79,17 +80,17 @@ export function noticesFor({ user, firm, member }: Me): FirmNotice[] {
     if (!plan || !endsOn || !monthStart) {
       say("plan:none", firm.decidedAt ?? firm.createdAt, "Choose a plan", "Your lawyers can post updates once you have one.");
     } else if (state === "ended") {
-      say(`plan:ended:${endsOn}`, addDays(lastPostDay, 1), "Your plan has ended", "You cannot post updates. Your clients can still see their cases. Renew to carry on.");
+      say(`plan:ended:${endsOn}`, addDays(lastPostDay, 1), "Your plan has ended", "Your credits have expired and you cannot post updates. Your clients can still see their cases. Renew to carry on.");
     } else {
       if (state === "late") {
-        say(`plan:late:${endsOn}`, endsOn, "Your plan needs to be renewed", `You can post until ${formatDate(lastPostDay)}.`);
+        say(`plan:late:${endsOn}`, endsOn, left > 0 ? "Renew to keep your credits" : "Renew your plan", left > 0 ? `You have ${count(left)} credits. They expire after ${formatDate(lastPostDay)}.` : `You cannot post until you renew.`);
       } else if (!next && daysUntil(endsOn) <= 5) {
-        say(`plan:soon:${endsOn}`, addDays(endsOn, -5), "Your plan ends soon", `It is paid until ${formatDate(endsOn)}. Renew it so your lawyers can keep posting.`);
+        say(`plan:soon:${endsOn}`, addDays(endsOn, -5), "Your plan ends soon", `It is paid until ${formatDate(endsOn)}. Renew so you can keep posting and keep your credits.`);
       }
       if (left <= plan.credits / 10) {
-        say(`credits:${monthStart}:${left === 0 ? "none" : "low"}`, monthStart,
-          left === 0 ? "You have no credits left" : "Your credits are low",
-          left === 0 ? "Buy more to post updates." : `You have ${left} left.`);
+        say(`credits:${monthStart}:${left < UPDATE_CREDITS ? "none" : "low"}`, monthStart,
+          left < UPDATE_CREDITS ? "You have run out of credits" : "Your credits are low",
+          left < UPDATE_CREDITS ? `An update needs ${UPDATE_CREDITS} and you have ${left}. Add more to post.` : `You have ${count(left)} left, about ${updatesIn(left)} updates.`);
       }
     }
   }

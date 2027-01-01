@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { planOf } from "@/config/plans";
+import { count, planOf } from "@/config/plans";
 import { product } from "@/config/product";
 import { creditsLeft, lotsFrom, planStanding, type Payment } from "./credits";
 import { addDays, addMonths, daysSince, daysUntil, formatDate, lagosToday } from "./dates";
@@ -390,7 +390,7 @@ const paymentView = (p: Payment) => ({
   id: p.id, kind: p.kind, status: p.status, amount: p.amount, credits: p.credits, months: p.months,
   startsOn: p.startsOn, endsOn: p.endsOn, at: p.paidAt ?? p.createdAt,
   number: p.id.replaceAll("-", "").slice(-10).toUpperCase(),
-  title: p.kind === "credits" ? `${p.credits} extra credits` : `${planOf(p.planId)!.name} plan, ${p.months === 12 ? "1 year" : "1 month"}`,
+  title: p.kind === "credits" ? `${count(p.credits)} extra credits` : `${planOf(p.planId)!.name} plan, ${p.months === 12 ? "1 year" : "1 month"}`,
 });
 
 /** Only admins see money. */

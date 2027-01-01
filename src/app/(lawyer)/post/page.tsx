@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PostForm } from "@/components/post-form";
 import { Bone, darkPill, Loading, Notice, PageTitle } from "@/components/ui";
+import { UPDATE_CREDITS } from "@/config/plans";
 import { getBilling, getCases, getLawyer } from "@/lib/data";
 import { postProblem } from "@/lib/credits";
 import { lagosToday } from "@/lib/dates";
@@ -29,7 +30,7 @@ async function Form({ searchParams }: Pick<PageProps<"/post">, "searchParams">) 
       </Notice>
     );
   }
-  const problem = postProblem(credits.state, credits.left, 1, admin);
+  const problem = postProblem(credits.state, credits.left, UPDATE_CREDITS, admin);
   if (problem) {
     return (
       <Notice title="You cannot post right now" action={<Link href="/credits" className={darkPill}>{admin ? "Go to credits" : "See credits"}</Link>}>

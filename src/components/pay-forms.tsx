@@ -3,7 +3,7 @@
 import { ArrowRight, Printer } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
-import { EXTRA_CREDIT_PRICE, EXTRA_PACKS, naira, PLANS, planPrice, YEAR_PRICE_MONTHS, type PlanId } from "@/config/plans";
+import { count, EXTRA_PACKS, naira, PLANS, planPrice, updatesIn, YEAR_PRICE_MONTHS, LATE_DAYS, type PlanId } from "@/config/plans";
 import type { FormState } from "@/lib/account-actions";
 import { buyCredits, finishTestPayment, payForPlan } from "@/lib/payment-actions";
 import { safely } from "@/lib/safely";
@@ -50,7 +50,7 @@ export function PlanForm({ now, starts }: { now: PlanId | null; starts: string }
             <Choice key={p.id} name="plan" value={p.id} checked={id === p.id} onPick={() => setId(p.id)}>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{p.name}</span>
-                <span className="mt-1 block text-sm text-muted">{p.credits} credits a month{p.id === now && ". Your plan now"}</span>
+                <span className="mt-1 block text-sm text-muted">{count(p.credits)} credits, about {updatesIn(p.credits)} updates{p.id === now && ". Your plan now"}</span>
               </span>
               <span className="shrink-0 text-right text-sm">
                 <span className="block text-base font-semibold">{naira(p.price)}</span>
@@ -70,7 +70,10 @@ export function PlanForm({ now, starts }: { now: PlanId | null; starts: string }
           </Choice>
         </div>
       </FolderCard>
-      <Total amount={planPrice(plan, months)}>{starts}</Total>
+      <Total amount={planPrice(plan, months)}>
+        {starts} {months === 12 && `You get ${count(plan.credits)} credits every month. `}
+        Credits you do not use expire, unless you renew within {LATE_DAYS} days after your plan ends.
+      </Total>
       <FormError>{state.error}</FormError>
       <PayButton pending={pending} />
     </ActionForm>
@@ -86,12 +89,12 @@ export function ExtraForm() {
         <div role="radiogroup" aria-label="How many credits" className="grid gap-3 @md:grid-cols-2">
           {EXTRA_PACKS.map((n) => (
             <Choice key={n} name="credits" value={String(n)} checked={credits === n} onPick={() => setCredits(n)}>
-              <span><span className="block font-semibold">{n} credits</span><span className="mt-1 block text-sm text-muted">{naira(n * EXTRA_CREDIT_PRICE)}</span></span>
+              <span><span className="block font-semibold">{count(n)} credits</span><span className="mt-1 block text-sm text-muted">{naira(n)}, about {updatesIn(n)} updates</span></span>
             </Choice>
           ))}
         </div>
       </FolderCard>
-      <Total amount={credits * EXTRA_CREDIT_PRICE}>Extra credits do not expire. They are used after your plan credits.</Total>
+      <Total amount={credits}>Extra credits last as long as your plan month. Renew within {LATE_DAYS} days after it ends and what is left rolls over once.</Total>
       <FormError>{state.error}</FormError>
       <PayButton pending={pending} />
     </ActionForm>

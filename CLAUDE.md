@@ -95,7 +95,7 @@ Then:
 
 Added by Oluwaseun on 31 December 2026: log out at the bottom of the side panel, files on an update, case status (ongoing, on hold, concluded), a full case view, and a privacy page that links to the main website.
 
-Also added on 31 December 2026: team page, invite page, firm sign up, waiting page, and the approval page for TLS staff. Also a Credits page in the menu: one posted update uses one credit, or 10 with a voice note. Each month's credits last 2 months: unused ones roll over once, then expire, and the oldest are used first. Voice notes: up to 5 minutes, recorded on the post page, always with a line of text, played only inside the portal and never sent on WhatsApp. The lawyer who posted it or an admin can delete it. A 5 minute note can reach 5 MB and Vercel stops anything over 4.5 MB, so when Supabase is connected the browser must upload straight to private storage. Plans and buying credits are under "Plans and payments" below.
+Also added on 31 December 2026: team page, invite page, firm sign up, waiting page, and the approval page for TLS staff. Also a Credits page in the menu: what an update costs and when credits expire is under "Plans and payments". Voice notes: up to 5 minutes, recorded on the post page, always with a line of text, played only inside the portal and never sent on WhatsApp. The lawyer who posted it or an admin can delete it. A 5 minute note can reach 5 MB and Vercel stops anything over 4.5 MB, so when Supabase is connected the browser must upload straight to private storage.
 
 Every screen needs a loading, empty and error state.
 
@@ -109,21 +109,23 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 
 **Fixing mistakes:** any lawyer in the firm can edit a case name or a client. A new phone number needs a tick, and the old number is shut out at once. Only the lawyer who posted an update, or an admin, can change its words. The client sees "Edited" with the date, gets no new message, and the old words are kept for the firm only.
 
-**Plans and payments** (Oluwaseun, 1 January 2027: build it all now, connect Paystack or Bash after). Prices live only in `src/config/plans.ts`:
+**Plans and payments** (Oluwaseun, 1 January 2027: build it all now, connect Paystack or Bash after). Prices live only in `src/config/plans.ts`. **1 credit is 1 naira.** An update uses 70 credits, or 100 with a voice note. Never write what an update costs us, or our service charge, in this project: it is public on GitHub.
 
-| Plan | A month | Credits |
+| Plan | Price and credits a month | Updates |
 |---|---|---|
-| Solo | 7,500 naira | 80 |
-| Firm | 15,000 naira | 200 |
-| Big firm | 35,000 naira | 500 |
+| Solo | 7,500 | about 107 |
+| Firm | 15,000 | about 214 |
+| Big firm | 35,000 | 500 |
 
-* A year costs 10 months. Extra credits are 100 naira each and do not expire. A voice note uses 10 credits (suggested, was 70).
+* Credits expire like phone data. They end with the plan month. A firm that renews within 7 days keeps what is left for one more month. If it does not, they are gone and the money stays with us. Extra credits follow the same rule.
+* Tell the admin before credits expire, and say the rule on the page where they pay.
+* A year costs 10 months, and gives credits month by month. Its months roll over by themselves, because they are already paid.
 * A firm pays before it posts. A plan month starts on the day it was paid, not the first of the month. A new plan follows the one before it, so a change of plan starts when the old one ends.
 * When a plan ends, lawyers can post for 7 more days with the credits left. Then they cannot post. Clients always keep seeing their cases.
 * With no credits left, posting stops until an admin buys more. Only admins see prices and payments. Clients never pay us.
 * Credits are worked out from payments and updates in `src/lib/credits.ts`, never stored. Prices are always worked out on the server.
 * `src/lib/payments.ts` is the only file that knows who takes the money. `testPayments` in `src/config/product.ts` opens our own pay page, where no money moves. It must be false before a real firm uses the portal.
-* To see a firm whose plan ended, log in as `tola@harbour.test`.
+* To see a firm whose plan ended, log in as `tola@harbour.test`. `ife@delta.test` is in its 7 days.
 
 **Remove update:** for an update on the wrong case or with the wrong files. Only the lawyer who posted it, or an admin. The client loses the words, files and voice note at once, a waiting message is cancelled, and a court date it set goes back to the one before. The firm keeps all of it on the case page, marked Removed. The credits stay used and it cannot be undone. Any new client page must leave out updates with `removedAt`.
 

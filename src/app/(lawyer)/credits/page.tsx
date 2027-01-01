@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bone, darkPill, Detail, FolderCard, lightPill, Loading, noteBox, PageTitle, type Tone } from "@/components/ui";
-import { naira, planOf } from "@/config/plans";
+import { count, LATE_DAYS, naira, planOf, UPDATE_CREDITS, updatesIn, VOICE_UPDATE_CREDITS } from "@/config/plans";
 import { product } from "@/config/product";
 import type { PlanState } from "@/lib/credits";
 import { getBilling } from "@/lib/data";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Credits" };
 export default function CreditsPage() {
   return (
     <>
-      <PageTitle first="Your" note={`An update uses 1 credit, or ${product.voiceCredits} with a voice note. Plan credits you do not use roll over to the next month, then expire.`}>credits</PageTitle>
+      <PageTitle first="Your" note={`An update uses ${UPDATE_CREDITS} credits, or ${VOICE_UPDATE_CREDITS} with a voice note.`}>credits</PageTitle>
       <Suspense fallback={<Loading><Bone className="h-64" /><Bone className="mt-6 h-64" /></Loading>}>
         <Credits />
       </Suspense>
@@ -41,16 +41,17 @@ async function Credits() {
         {!canPost || state === "late" ? (
           <p role="status" className="rounded-card bg-rose px-6 py-5 text-sm leading-relaxed font-medium">
             {state === "none" && `Your firm needs a plan before you can post updates.${ask}`}
-            {state === "late" && lastPostDay && `Your plan ended on ${formatDate(endsOn!)}. You can post until ${formatDate(lastPostDay)}.${ask}`}
-            {state === "ended" && `Your plan has ended, so you cannot post updates. Your clients can still see their cases.${ask}`}
+            {state === "late" && lastPostDay && `Your plan ended on ${formatDate(endsOn!)}. ${left > 0 ? `Renew by ${formatDate(lastPostDay)} to keep your ${count(left)} credits. After that they expire.` : "Renew to carry on."}${ask}`}
+            {state === "ended" && `Your plan has ended and your credits have expired, so you cannot post updates. Your clients can still see their cases.${ask}`}
           </p>
         ) : null}
 
-        <FolderCard tone={left === 0 || !canPost ? "rose" : "mint"} title="Credits left">
+        <FolderCard tone={left < UPDATE_CREDITS || !canPost ? "rose" : "mint"} title="Credits left">
           <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-5xl font-bold tracking-tight">{left}</span>
+            <span className="text-5xl font-bold tracking-tight">{count(left)}</span>
             <span className="text-muted">{left === 1 ? "credit" : "credits"} left</span>
           </p>
+          {canPost && <p className="mt-2 text-sm text-muted">About {count(updatesIn(left))} updates</p>}
           {plan && monthStart && (
             <>
               <div
@@ -59,23 +60,28 @@ async function Credits() {
               >
                 <div className="h-full rounded-full bg-ink" style={{ width: `${used + left ? (used / (used + left)) * 100 : 0}%` }} />
               </div>
-              <p className="mt-4 text-sm font-semibold">{used} used since {formatDate(monthStart)}</p>
+              <p className="mt-4 text-sm font-semibold">{count(used)} used since {formatDate(monthStart)}</p>
             </>
           )}
           {lots.length > 0 && (
             <dl className="mt-6 grid gap-5 border-t border-line pt-6 @md:grid-cols-2">
               {lots.map((lot, i) => (
                 <Detail key={i} label={lot.kind === "extra" ? "Extra credits" : `From ${formatDate(lot.from)}`}>
-                  {lot.left} left
+                  {count(lot.left)} left
                   <span className="mt-0.5 block font-normal text-muted">
-                    {lot.until ? `Use by ${formatDate(addDays(lot.until, -1))}` : "Do not expire"}
+                    {lot.renewBy ? `Renew by ${formatDate(lot.renewBy)} to keep these` : lot.until ? `Use by ${formatDate(addDays(lot.until, -1))}` : "Ready when you have a plan"}
                   </span>
                 </Detail>
               ))}
             </dl>
           )}
-          {admin && canPost && (
-            <Link href="/credits/extra" className={`${left === 0 ? darkPill : lightPill} mt-6 w-full sm:w-auto`}>
+          {state !== "none" && (
+            <p className="mt-6 border-t border-line pt-6 text-sm leading-relaxed text-muted">
+              {admin && "1 credit is ₦1. "}Credits you do not use expire when your plan ends. Renew within {LATE_DAYS} days after that and they roll over to the next month, once.
+            </p>
+          )}
+          {admin && state === "active" && (
+            <Link href="/credits/extra" className={`${left < UPDATE_CREDITS ? darkPill : lightPill} mt-6 w-full sm:w-auto`}>
               Buy extra credits <Plus className="size-4" aria-hidden="true" />
             </Link>
           )}
@@ -107,7 +113,7 @@ async function Credits() {
             <>
               <p className="text-lg leading-snug font-semibold">{details.name}</p>
               <dl className="mt-6 grid gap-5 border-t border-line pt-6">
-                <Detail label="Credits each month">{plan.credits}</Detail>
+                <Detail label="Credits each month">{count(plan.credits)}</Detail>
                 <Detail label={canPost && state !== "late" ? "Paid until" : "Ended on"}>{formatDate(endsOn)}</Detail>
                 {state === "active" && monthEnd && (monthEnd < endsOn) && <Detail label="Next credits">{formatDate(monthEnd)}</Detail>}
                 {next && <Detail label="Next plan, already paid">{planOf(next.planId)!.name}, from {formatDate(next.startsOn)}</Detail>}
@@ -131,7 +137,7 @@ async function Credits() {
               {past.map((p) => (
                 <li key={p.month} className="flex items-center justify-between gap-4 py-5">
                   <span className="font-semibold">{formatMonth(p.month)}</span>
-                  <span className="shrink-0 text-muted">{p.used} used</span>
+                  <span className="shrink-0 text-muted">{count(p.used)} used</span>
                 </li>
               ))}
             </ul>

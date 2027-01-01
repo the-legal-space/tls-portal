@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { EXTRA_CREDIT_PRICE, EXTRA_PACKS, PLANS, planPrice } from "@/config/plans";
+import { EXTRA_PACKS, PLANS, planPrice } from "@/config/plans";
 import { product } from "@/config/product";
 import type { FormState } from "./account-actions";
 import { planStanding, type Payment } from "./credits";
@@ -53,8 +53,9 @@ export async function buyCredits(_: FormState, form: FormData): Promise<FormStat
   const credits = EXTRA_PACKS.find((n) => String(n) === form.get("credits"));
   if (!credits) return { error: "Pick how many credits you want." };
   const { state } = standingOf(me);
-  if (state === "none" || state === "ended") return { error: "You need a plan before you can buy extra credits." };
-  return start(me, { kind: "credits", planId: null, months: 0, credits, amount: credits * EXTRA_CREDIT_PRICE });
+  if (state === "late") return { error: "Renew your plan first. Then you can buy extra credits." };
+  if (state !== "active") return { error: "You need a plan before you can buy extra credits." };
+  return start(me, { kind: "credits", planId: null, months: 0, credits, amount: credits });
 }
 
 /** The buttons on our test page. They do what the payment company will do later. */

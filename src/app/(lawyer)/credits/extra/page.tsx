@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Buy extra credits" };
 export default function ExtraPage() {
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <PageTitle first="Extra" note="For a busy month. If you need more every month, a bigger plan costs less.">credits</PageTitle>
+      <PageTitle first="Extra" note="For a busy month. 1 credit is ₦1.">credits</PageTitle>
       <Suspense fallback={<Loading><Bone className="h-64" /></Loading>}>
         <Form />
       </Suspense>
@@ -20,10 +20,10 @@ export default function ExtraPage() {
 
 async function Form() {
   const { state } = await getPayChoice();
-  if (state === "active" || state === "late") return <ExtraForm />;
+  if (state === "active") return <ExtraForm />;
   return (
-    <Notice title="Choose a plan first" action={<Link href="/credits/plan" className={darkPill}>Choose a plan</Link>}>
-      You need a plan before you can buy extra credits.
+    <Notice title={state === "none" ? "Choose a plan first" : "Renew your plan first"} action={<Link href="/credits/plan" className={darkPill}>{state === "none" ? "Choose a plan" : "Renew"}</Link>}>
+      You need a plan that is paid before you can buy extra credits.
     </Notice>
   );
 }

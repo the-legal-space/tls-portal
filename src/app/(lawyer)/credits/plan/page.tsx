@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PlanForm } from "@/components/pay-forms";
 import { Bone, darkPill, Loading, Notice, PageTitle } from "@/components/ui";
+import { count } from "@/config/plans";
 import { getPayChoice } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 
@@ -20,7 +21,7 @@ export default function PlanPage() {
 }
 
 async function Form() {
-  const { state, plan, next, endsOn } = await getPayChoice();
+  const { state, plan, next, endsOn, left } = await getPayChoice();
   if (next) {
     return (
       <Notice title="Your next plan is paid" action={<Link href="/credits" className={darkPill}>Back to credits</Link>}>
@@ -29,5 +30,5 @@ async function Form() {
     );
   }
   const follows = endsOn && state !== "ended";
-  return <PlanForm now={plan?.planId ?? null} starts={follows ? `This plan follows your last one, from ${formatDate(endsOn)}.` : "This plan starts today."} />;
+  return <PlanForm now={plan?.planId ?? null} starts={follows ? `This plan follows your last one, from ${formatDate(endsOn)}.${state === "late" && left > 0 ? ` You keep your ${count(left)} credits.` : ""}` : "This plan starts today."} />;
 }

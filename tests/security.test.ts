@@ -70,10 +70,10 @@ beforeAll(async () => {
     insert into case_clients (case_id, client_id, firm_id) values
       ('${CASE_A1}', '${CLIENT_A1}', '${FIRM_A}'), ('${CASE_A2}', '${CLIENT_A2}', '${FIRM_A}'),
       ('${CASE_B1}', '${CLIENT_B1}', '${FIRM_B}');
-    insert into updates (id, firm_id, case_id, body, posted_by) values
-      ('${UPDATE_A1}', '${FIRM_A}', '${CASE_A1}', 'a1', '${LAWYER_A}'),
-      (gen_random_uuid(), '${FIRM_A}', '${CASE_A2}', 'a2', '${LAWYER_A}'),
-      (gen_random_uuid(), '${FIRM_B}', '${CASE_B1}', 'b1', '${LAWYER_B}');
+    insert into updates (id, firm_id, case_id, body, posted_by, credits) values
+      ('${UPDATE_A1}', '${FIRM_A}', '${CASE_A1}', 'a1', '${LAWYER_A}', 70),
+      (gen_random_uuid(), '${FIRM_A}', '${CASE_A2}', 'a2', '${LAWYER_A}', 70),
+      (gen_random_uuid(), '${FIRM_B}', '${CASE_B1}', 'b1', '${LAWYER_B}', 70);
     insert into documents (firm_id, case_id, name, file_path, uploaded_by) values
       ('${FIRM_A}', '${CASE_A1}', 'a1', '${FIRM_A}/${CASE_A1}/x', '${LAWYER_A}'),
       ('${FIRM_A}', '${CASE_A2}', 'a2', '${FIRM_A}/${CASE_A2}/x', '${LAWYER_A}'),
@@ -111,8 +111,8 @@ describe("firms are kept apart", () => {
 
   test("firm A cannot post on a firm B case, even with its own firm id", async () => {
     await expect(
-      db.exec(`insert into updates (firm_id, case_id, body, posted_by)
-        values ('${FIRM_A}', '${CASE_B1}', 'x', '${LAWYER_A}')`),
+      db.exec(`insert into updates (firm_id, case_id, body, posted_by, credits)
+        values ('${FIRM_A}', '${CASE_B1}', 'x', '${LAWYER_A}', 70)`),
     ).rejects.toThrow(/foreign key/);
   });
 
@@ -386,6 +386,10 @@ describe("voice notes", () => {
 });
 
 describe("payments", () => {
+  test("an update must say what it cost", async () => {
+    await expect(db.exec(`insert into updates (firm_id, case_id, body, posted_by) values ('${FIRM_A}', '${CASE_A1}', 'x', '${LAWYER_A}')`)).rejects.toThrow(/null value in column "credits"/);
+  });
+
   test("only admins see them", async () => {
     for (const user of [LAWYER_A, SHARED, OTHER]) expect(await as(user, "select id from payments")).toEqual([]);
   });

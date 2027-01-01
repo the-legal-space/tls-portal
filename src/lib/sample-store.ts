@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { slugFor } from "./slug";
 import type { CodeRecord } from "./code-limits";
 import type { LoginTries } from "./login-limits";
-import { planOf, type PlanId } from "@/config/plans";
+import { planOf, UPDATE_CREDITS, type PlanId } from "@/config/plans";
 import type { Payment } from "./credits";
 import { addDays, addMonthsToDay, lagosToday } from "./dates";
 import type { CaseStatus, Firm, FirmKind, FirmStatus, MessageStatus, Role } from "./types";
@@ -198,11 +198,11 @@ function build(): Store {
       status: "paid", startedBy, createdAt: at, paidAt: at, startsOn, endsOn: addMonthsToDay(startsOn, 1),
     });
   };
-  for (const [firmId, who, plan] of [["abc", "adaeze", "firm"], ["delta", "ife", "solo"]] as const) {
-    const first = addDays(today, -40);
-    paid(firmId, who, plan, first);
-    paid(firmId, who, plan, addMonthsToDay(first, 1));
-  }
+  const first = addDays(today, -40);
+  paid("abc", "adaeze", "firm", first);
+  paid("abc", "adaeze", "firm", addMonthsToDay(first, 1));
+  // This firm is in its 7 days to renew and keep its credits.
+  paid("delta", "ife", "solo", addMonthsToDay(addDays(today, -2), -1));
   paid("harbour", "tola", "solo", addDays(today, -45));
 
   type Seed = {
@@ -253,7 +253,7 @@ function build(): Store {
     });
     seed.updates?.forEach((u, i) => {
       const id = `update${n}${i}`;
-      s.updates.push({ id, caseId, postedBy, body: u.body, createdAt: u.at, credits: 1 });
+      s.updates.push({ id, caseId, postedBy, body: u.body, createdAt: u.at, credits: UPDATE_CREDITS });
       s.messages.push({ id: `message${n}${i}`, updateId: id, clientId, text: messageText(s.firms.find((f) => f.id === firmId)!.name), status: u.message ?? "delivered" });
       if (u.file) s.documents.push({ id: `file${n}${i}`, caseId, updateId: id, name: u.file, createdAt: u.at, bytes: null });
     });

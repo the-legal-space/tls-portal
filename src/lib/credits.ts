@@ -1,4 +1,4 @@
-import { LATE_DAYS, type PlanId } from "../config/plans";
+import { count, LATE_DAYS, type PlanId } from "../config/plans";
 import { addDays, addMonthsToDay } from "./dates";
 
 // Plans and credits, worked out from what a firm has paid. Days are Lagos days, as 2027-01-31.
@@ -58,18 +58,39 @@ export function planDates(payments: Payment[], months: number, today: string) {
   return { startsOn, endsOn: addMonthsToDay(startsOn, months) };
 }
 
-export type Lot = { kind: "plan" | "extra"; amount: number; from: string; until: string | null };
+export type Lot = {
+  kind: "plan" | "extra";
+  amount: number;
+  from: string;
+  until: string | null;
+  /** The last day to renew and keep these. Null when the next month is already paid. */
+  renewBy: string | null;
+};
 
-/** Each month of a plan brings credits that last that month and the next. Extra credits do not expire. */
+/**
+ * Like phone data. Credits last until their plan month ends. If the next month is paid, in time or
+ * up to 7 days late, what is left rolls over to it once. If not, it expires after those 7 days.
+ * A year plan is already paid, so its months roll over by themselves.
+ */
 export function lotsFrom(payments: Payment[], dayOf: (iso: string) => string): Lot[] {
+  const months = plansIn(payments).flatMap((p) =>
+    Array.from({ length: p.months }, (_, i) => ({
+      amount: p.credits, from: addMonthsToDay(p.startsOn, i), to: addMonthsToDay(p.startsOn, i + 1),
+    })));
+  const life = (i: number) => {
+    const next = months[i + 1];
+    const late = addDays(months[i].to, LATE_DAYS);
+    return next?.from === months[i].to ? { until: next.to, renewBy: null } : { until: late, renewBy: addDays(late, -1) };
+  };
   const extra = payments
     .filter((p) => p.kind === "credits" && p.status === "paid" && p.paidAt)
-    .map((p): Lot => ({ kind: "extra", amount: p.credits, from: dayOf(p.paidAt!), until: null }));
-  const monthly = plansIn(payments).flatMap((p) =>
-    Array.from({ length: p.months }, (_, i): Lot => ({
-      kind: "plan", amount: p.credits, from: addMonthsToDay(p.startsOn, i), until: addMonthsToDay(p.startsOn, i + 2),
-    })));
-  return [...monthly, ...extra];
+    .map((p): Lot => {
+      const from = dayOf(p.paidAt!);
+      // Paid between two plans, which is rare: they wait for the next plan, so no money is lost.
+      const i = months.findIndex((m) => from < m.to);
+      return { kind: "extra", amount: p.credits, from, ...(i < 0 ? { until: null, renewBy: null } : life(i)) };
+    });
+  return [...months.map(({ amount, from }, i): Lot => ({ kind: "plan", amount, from, ...life(i) })), ...extra];
 }
 
 /** What is left today. The credits that expire first are used first, so a firm loses as few as possible. */
@@ -98,7 +119,7 @@ export function postProblem(state: PlanState, left: number, cost: number, admin:
   if (state === "none") return `Your firm has no plan yet. ${who("Choose one on the Credits page.", "Ask your admin to choose one.")}`;
   if (state === "ended") return `Your firm's plan has ended. ${who("Renew it on the Credits page.", "Ask your admin to renew it.")}`;
   if (left < cost) {
-    return `This update needs ${cost} ${cost === 1 ? "credit" : "credits"} and you have ${left}. ${who("Buy more on the Credits page.", "Ask your admin to buy more.")}`;
+    return `This update needs ${count(cost)} credits and you have ${count(left)}. ${who("Buy more on the Credits page.", "Ask your admin to buy more.")}`;
   }
   return null;
 }

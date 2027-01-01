@@ -2,6 +2,7 @@
 
 import { Mic, RotateCcw, Square, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { VOICE_UPDATE_CREDITS } from "@/config/plans";
 import { product } from "@/config/product";
 import { clock, MAX_SECONDS } from "@/lib/voice";
 import { darkPill, lightPill } from "./ui";
@@ -135,7 +136,7 @@ export function VoiceRecorder({ value, onChange, onBusy }: {
             <Mic className="size-4" aria-hidden="true" /> {state === "asking" ? "Allow the microphone" : "Record a voice note"}
           </button>
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            Up to {product.voiceMinutes} minutes. An update with a voice note uses {product.voiceCredits} credits.
+            Up to {product.voiceMinutes} minutes. An update with a voice note uses {VOICE_UPDATE_CREDITS} credits.
           </p>
         </>
       )}

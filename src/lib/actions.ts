@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { postProblem } from "./credits";
 import { creditsOf } from "./data";
 import { addDays, isRealDay, lagosToday } from "./dates";
-import { product } from "@/config/product";
+import { costOf } from "@/config/plans";
 import { checkFiles } from "./files";
 import { toNigerianPhone } from "./phone";
 import { messageText, store } from "./sample-store";
@@ -159,7 +159,7 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
     recording = { bytes, type, seconds };
   }
   // Decided here, never by the browser.
-  const credits = recording ? product.voiceCredits : 1;
+  const credits = costOf(recording !== null);
   const client = store.clients.find((c) => c.id === found.clientId)!;
 
   // The same form sent twice, for example on slow internet, posts only once.
