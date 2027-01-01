@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { costOf, PLANS, updatesIn } from "../src/config/plans";
-import { creditsLeft, lotsFrom, planDates, planStanding, postProblem, type Payment } from "../src/lib/credits";
+import { autoStanding, creditsLeft, lotsFrom, planDates, planStanding, postProblem, type Payment } from "../src/lib/credits";
 import { addMonthsToDay } from "../src/lib/dates";
 
 let n = 0;
 const plan = (startsOn: string, months = 1, credits = 200): Payment => ({
   id: String(n++), firmId: "a", kind: "plan", planId: "firm", months, credits, amount: 1, status: "paid", startedBy: "x",
-  createdAt: startsOn, paidAt: startsOn, startsOn, endsOn: addMonthsToDay(startsOn, months),
+  createdAt: startsOn, paidAt: startsOn, startsOn, endsOn: addMonthsToDay(startsOn, months), autoRenew: false, autoFor: null,
 });
 const extra = (paidAt: string, credits: number): Payment => ({ ...plan(paidAt), kind: "credits", planId: null, months: 0, credits, startsOn: null, endsOn: null });
 const left = (payments: Payment[], uses: [string, number][], today: string) =>
@@ -97,4 +97,28 @@ describe("posting", () => {
     expect(postProblem("active", 10, 10, true)).toBeNull();
   });
   it("still works for a firm that is a few days late", () => expect(postProblem("late", 1, 1, true)).toBeNull());
+});
+
+describe("auto renew", () => {
+  const auto = { planId: "firm" as const, months: 1, credits: 200, amount: 1, turnedOnBy: "x" };
+  const jan = plan("2027-01-10");
+  const at = (today: string, ...more: Payment[]) => autoStanding(auto, [jan, ...more], today);
+  const attempt = (status: Payment["status"]): Payment => ({ ...plan("2027-02-10"), status, startsOn: null, endsOn: null, autoFor: "2027-02-10" });
+  it("charges on the day the plan ends, not before, and never after the 7 days", () => {
+    expect(["2027-02-09", "2027-02-10", "2027-02-16", "2027-02-17"].map((d) => at(d)?.due)).toEqual([false, true, true, false]);
+    expect(at("2027-01-20")).toMatchObject({ chargeOn: "2027-02-10", failed: false });
+  });
+  it("tries once, even while the first try is waiting", () => {
+    expect(at("2027-02-10", attempt("waiting"))).toMatchObject({ due: false, tried: true, failed: false });
+    expect(at("2027-02-11", attempt("failed"))).toMatchObject({ due: false, failed: true });
+  });
+  it("is due again a month after it worked, on the new end day", () => {
+    const paid: Payment = { ...plan("2027-02-10"), autoFor: "2027-02-10" };
+    expect(at("2027-02-10", paid)).toMatchObject({ due: false, tried: false, chargeOn: "2027-03-10" });
+    expect(at("2027-03-10", paid)?.due).toBe(true);
+  });
+  it("does nothing when it is off or there was never a plan", () => {
+    expect(autoStanding(null, [jan], "2027-02-10")).toBeNull();
+    expect(autoStanding(auto, [], "2027-02-10")).toBeNull();
+  });
 });

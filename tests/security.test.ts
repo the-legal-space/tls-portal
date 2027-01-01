@@ -412,3 +412,22 @@ describe("payments", () => {
     });
   });
 });
+
+describe("auto renew", () => {
+  const on = (firm: string, by: string) => `insert into auto_renewals (firm_id, plan_id, months, credits, amount_naira, turned_on_by, card_code) values ('${firm}', 'firm', 1, 15000, 15000, '${by}', 'secret')`;
+  test("only the firm's admins see it, nobody sees the card code, and only the server changes it", async () => {
+    await db.exec(on(FIRM_A, ADMIN_A));
+    await db.exec(on(FIRM_B, LAWYER_B));
+    expect(await as(ADMIN_A, "select firm_id from auto_renewals")).toEqual([{ firm_id: FIRM_A }]);
+    for (const user of [LAWYER_A, SHARED, OTHER]) expect(await as(user, "select firm_id from auto_renewals")).toEqual([]);
+    for (const sql of ["select card_code from auto_renewals", "delete from auto_renewals", "update auto_renewals set amount_naira = 1"]) {
+      await expect(as(ADMIN_A, sql)).rejects.toThrow(/permission denied/);
+    }
+    await expect(as(null, "select firm_id from auto_renewals")).rejects.toThrow(/permission denied/);
+  });
+  test("a firm cannot be charged twice for the same day", async () => {
+    const charge = `insert into payments (firm_id, kind, plan_id, months, credits, amount_naira, started_by, auto_renew, auto_for) values ('${FIRM_A}', 'plan', 'firm', 1, 15000, 15000, '${ADMIN_A}', true, '2027-02-10')`;
+    await db.exec(charge);
+    await expect(db.exec(charge)).rejects.toThrow(/one_auto_renew/);
+  });
+});

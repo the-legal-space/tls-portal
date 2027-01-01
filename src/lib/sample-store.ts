@@ -5,7 +5,7 @@ import { slugFor } from "./slug";
 import type { CodeRecord } from "./code-limits";
 import type { LoginTries } from "./login-limits";
 import { planOf, UPDATE_CREDITS, type PlanId } from "@/config/plans";
-import type { Payment } from "./credits";
+import type { AutoRenew, Payment } from "./credits";
 import { addDays, addMonthsToDay, lagosToday } from "./dates";
 import type { CaseStatus, Firm, FirmKind, FirmStatus, MessageStatus, Role } from "./types";
 
@@ -34,6 +34,7 @@ export type SampleFirm = Omit<Firm, "logo"> & {
   decidedBy: string | null;
   declineReason: string | null;
   teamCheckedAt: string;
+  autoRenew: AutoRenew | null;
 };
 export type SampleMember = {
   firmId: string;
@@ -102,7 +103,7 @@ type Activity = {
     | "log_in" | "invite" | "cancel_invite" | "join" | "remove_member" | "restore_member" | "check_team"
     | "play_voice" | "delete_voice" | "sign_up" | "change_name" | "change_password" | "end_sessions" | "change_look" | "reset_password"
     | "edit_case" | "edit_client" | "add_client" | "view_client" | "change_client_phone" | "edit_update" | "remove_update" | "approve_firm" | "decline_firm"
-    | "pay_plan" | "buy_credits";
+    | "pay_plan" | "buy_credits" | "auto_renew" | "auto_renew_off";
   caseId?: string;
   documentId?: string;
   voiceId?: string;
@@ -158,7 +159,7 @@ function build(): Store {
     s.firms.push({
       slug: slugFor(f.name, (x) => s.firms.some((o) => o.slug === x)), initials: initialsOf(f.name), colour: "#1A56DB", logo: null, kind: "firm", createdAt: ago(days),
       contactPhone: "+2348000000100", cacNumber: "BN 0000001", enrolmentNumber: "SCN 000001",
-      checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: ago(31), ...f,
+      checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: ago(31), autoRenew: null, ...f,
     });
   const member = (firmId: string, userId: string, role: Role, lastLogin: number | null) =>
     s.members.push({
@@ -195,7 +196,7 @@ function build(): Store {
     const at = `${startsOn}T09:00:00.000Z`;
     s.payments.push({
       id: `5a3f1c2e-7b4d-4e8a-9c62-${String(s.payments.length + 1).padStart(12, "0")}`, firmId, kind: "plan", planId, months: 1, credits, amount: price,
-      status: "paid", startedBy, createdAt: at, paidAt: at, startsOn, endsOn: addMonthsToDay(startsOn, 1),
+      status: "paid", startedBy, createdAt: at, paidAt: at, startsOn, endsOn: addMonthsToDay(startsOn, 1), autoRenew: false, autoFor: null,
     });
   };
   const first = addDays(today, -40);

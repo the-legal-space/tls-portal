@@ -21,7 +21,7 @@ export default function PlanPage() {
 }
 
 async function Form() {
-  const { state, plan, next, endsOn, left } = await getPayChoice();
+  const { state, plan, next, endsOn, left, auto } = await getPayChoice();
   if (next) {
     return (
       <Notice title="Your next plan is paid" action={<Link href="/credits" className={darkPill}>Back to credits</Link>}>
@@ -30,5 +30,5 @@ async function Form() {
     );
   }
   const follows = endsOn && state !== "ended";
-  return <PlanForm now={plan?.planId ?? null} starts={follows ? `This plan follows your last one, from ${formatDate(endsOn)}.${state === "late" && left > 0 ? ` You keep your ${count(left)} credits.` : ""}` : "This plan starts today."} />;
+  return <PlanForm auto={auto !== null} now={plan?.planId ?? null} starts={follows ? `This plan follows your last one, from ${formatDate(endsOn)}.${state === "late" && left > 0 ? ` You keep your ${count(left)} credits.` : ""}` : "This plan starts today."} />;
 }

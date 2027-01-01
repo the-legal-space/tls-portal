@@ -2,6 +2,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AutoRenewOff, TestRenew } from "@/components/pay-forms";
 import { Bone, darkPill, Detail, FolderCard, lightPill, Loading, noteBox, PageTitle, type Tone } from "@/components/ui";
 import { count, LATE_DAYS, naira, planOf, UPDATE_CREDITS, updatesIn, VOICE_UPDATE_CREDITS } from "@/config/plans";
 import { product } from "@/config/product";
@@ -31,16 +32,22 @@ const stateLook: Record<PlanState, { tone: Tone; side: string }> = {
 
 async function Credits() {
   const { admin, credits, payments } = await getBilling();
-  const { state, plan, next, endsOn, lastPostDay, monthStart, monthEnd, left, lots, used, past } = credits;
+  const { state, plan, next, endsOn, lastPostDay, monthStart, monthEnd, left, lots, used, past, auto } = credits;
   const canPost = state === "active" || state === "late";
   const details = plan && planOf(plan.planId)!;
   const ask = admin ? "" : " Ask your admin.";
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
       <div className="grid min-w-0 gap-6">
+        {admin && auto?.tried && auto.failed && state === "active" && (
+          <p role="status" className="rounded-card bg-rose px-6 py-5 text-sm leading-relaxed font-medium">
+            Your card did not work, so we could not renew your plan. It is paid until {formatDate(endsOn!)}. Pay again so you can keep posting.
+          </p>
+        )}
         {!canPost || state === "late" ? (
           <p role="status" className="rounded-card bg-rose px-6 py-5 text-sm leading-relaxed font-medium">
             {state === "none" && `Your firm needs a plan before you can post updates.${ask}`}
+            {state === "late" && admin && auto?.failed && "Your card did not work. "}
             {state === "late" && lastPostDay && `Your plan ended on ${formatDate(endsOn!)}. ${left > 0 ? `Renew by ${formatDate(lastPostDay)} to keep your ${count(left)} credits. After that they expire.` : "Renew to carry on."}${ask}`}
             {state === "ended" && `Your plan has ended and your credits have expired, so you cannot post updates. Your clients can still see their cases.${ask}`}
           </p>
@@ -116,6 +123,14 @@ async function Credits() {
                 <Detail label="Credits each month">{count(plan.credits)}</Detail>
                 <Detail label={canPost && state !== "late" ? "Paid until" : "Ended on"}>{formatDate(endsOn)}</Detail>
                 {state === "active" && monthEnd && (monthEnd < endsOn) && <Detail label="Next credits">{formatDate(monthEnd)}</Detail>}
+                {admin && (
+                  <Detail label="Auto renew">
+                    {!auto ? "Off" : auto.failed ? "Your card did not work" : "On"}
+                    <span className="mt-0.5 block font-normal text-muted">
+                      {!auto ? "Tick it the next time you pay." : auto.failed ? "Pay again to carry on." : `We charge ${naira(auto.amount)} on ${formatDate(auto.chargeOn)}.`}
+                    </span>
+                  </Detail>
+                )}
                 {next && <Detail label="Next plan, already paid">{planOf(next.planId)!.name}, from {formatDate(next.startsOn)}</Detail>}
               </dl>
             </>
@@ -127,7 +142,15 @@ async function Credits() {
               {state === "none" ? "Choose a plan" : "Renew or change plan"}
             </Link>
           )}
+          {admin && auto && <AutoRenewOff />}
         </FolderCard>
+
+        {admin && product.testPayments && auto && !auto.tried && !auto.failed && !next && (
+          <FolderCard tone="plain" title="Test auto renew">
+            <p className="mb-6 text-sm leading-relaxed text-muted">See what happens on the day your plan ends. No real money is taken.</p>
+            <TestRenew />
+          </FolderCard>
+        )}
 
         <FolderCard tone="lilac" title="Used in past months">
           {past.length === 0 ? (

@@ -31,14 +31,15 @@ async function Receipt({ params }: Pick<PageProps<"/credits/receipt/[id]">, "par
       <p className="text-4xl font-bold tracking-tight">{naira(p.amount)}</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         {p.status === "paid" && p.title}
-        {p.status === "failed" && "This payment did not go through. You can try again."}
+        {p.status === "failed" && (p.byItself ? "We could not charge your card to renew your plan. Pay again to carry on." : "This payment did not go through. You can try again.")}
         {p.status === "waiting" && "We have not heard from the payment company yet. This page will change when we do."}
       </p>
       <dl className="mt-6 grid gap-5 border-t border-line pt-6 @sm:grid-cols-2">
         <Detail label="Firm">{p.firmName}</Detail>
         <Detail label="For">{p.title}</Detail>
         <Detail label="Date">{formatDate(p.at)}, {formatTime(p.at)}</Detail>
-        <Detail label="Started by">{p.paidBy}</Detail>
+        <Detail label="Started by">{p.byItself ? `Auto renew, turned on by ${p.paidBy}` : p.paidBy}</Detail>
+        {p.status === "paid" && p.autoRenew && !p.byItself && <Detail label="Auto renew">Turned on</Detail>}
         {p.startsOn && p.endsOn && <Detail label="From">{formatDate(p.startsOn)}</Detail>}
         {p.startsOn && p.endsOn && <Detail label="Paid until">{formatDate(p.endsOn)}</Detail>}
         <Detail label="Payment number">{p.number}</Detail>

@@ -124,6 +124,7 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 * When a plan ends, lawyers can post for 7 more days with the credits left. Then they cannot post. Clients always keep seeing their cases.
 * With no credits left, posting stops until an admin buys more. Only admins see prices and payments. Clients never pay us.
 * Credits are worked out from payments and updates in `src/lib/credits.ts`, never stored. Prices are always worked out on the server.
+* Auto renew (1 January 2027): an admin ticks it when paying, never ticked for them. We charge the same card, at the price they agreed, on the day the plan ends. We tell them 3 days before. If the card fails we do not try again, and they have the 7 days to pay by hand. Any admin can turn it off, and it turns off if the admin whose card it is gets removed. Needs the dev: the saved card, and calling `/api/renew` once a day with `CRON_SECRET`. In test mode, "Test auto renew" on the Credits page stands in for that day.
 * `src/lib/payments.ts` is the only file that knows who takes the money. `testPayments` in `src/config/product.ts` opens our own pay page, where no money moves. It must be false before a real firm uses the portal.
 * To see a firm whose plan ended, log in as `tola@harbour.test`. `ife@delta.test` is in its 7 days.
 

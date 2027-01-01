@@ -3,9 +3,9 @@
 import { ArrowRight, Printer } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
-import { count, EXTRA_PACKS, naira, PLANS, planPrice, updatesIn, YEAR_PRICE_MONTHS, LATE_DAYS, type PlanId } from "@/config/plans";
+import { count, EXTRA_PACKS, naira, PLANS, planPrice, updatesIn, WARN_DAYS, YEAR_PRICE_MONTHS, LATE_DAYS, type PlanId } from "@/config/plans";
 import type { FormState } from "@/lib/account-actions";
-import { buyCredits, finishTestPayment, payForPlan } from "@/lib/payment-actions";
+import { buyCredits, finishTestPayment, payForPlan, tryAutoRenew, turnOffAutoRenew } from "@/lib/payment-actions";
 import { safely } from "@/lib/safely";
 import { ActionForm } from "./action-form";
 import { FormError } from "./fields";
@@ -37,10 +37,11 @@ const PayButton = ({ pending }: { pending: boolean }) => (
   </button>
 );
 
-export function PlanForm({ now, starts }: { now: PlanId | null; starts: string }) {
+export function PlanForm({ now, starts, auto }: { now: PlanId | null; starts: string; auto: boolean }) {
   const [state, act, pending] = useActionState<FormState, FormData>((previous, form) => safely(payForPlan(previous, form)), {});
   const [id, setId] = useState<PlanId>(now ?? "firm");
   const [months, setMonths] = useState(1);
+  const [renews, setRenews] = useState(auto);
   const plan = PLANS.find((p) => p.id === id)!;
   return (
     <ActionForm act={act} className="grid gap-6">
@@ -70,6 +71,17 @@ export function PlanForm({ now, starts }: { now: PlanId | null; starts: string }
           </Choice>
         </div>
       </FolderCard>
+      <FolderCard tone="mint" title="3. Auto renew">
+        <label className="-m-2 flex min-h-11 cursor-pointer items-start gap-4 rounded-2xl p-2">
+          <input type="checkbox" name="autoRenew" value="yes" checked={renews} onChange={(e) => setRenews(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
+          <span>
+            <span className="block font-semibold">Renew my plan for me</span>
+            <span className="mt-1 block text-sm leading-relaxed text-muted">
+              We charge {naira(planPrice(plan, months))} to your card each {months === 12 ? "year" : "month"}, on the day your plan ends. We tell you here {WARN_DAYS} days before. Turn it off any time.
+            </span>
+          </span>
+        </label>
+      </FolderCard>
       <Total amount={planPrice(plan, months)}>
         {starts} {months === 12 && `You get ${count(plan.credits)} credits every month. `}
         Credits you do not use expire, unless you renew within {LATE_DAYS} days after your plan ends.
@@ -97,6 +109,33 @@ export function ExtraForm() {
       <Total amount={credits}>Extra credits last as long as your plan month. Renew within {LATE_DAYS} days after it ends and what is left rolls over once.</Total>
       <FormError>{state.error}</FormError>
       <PayButton pending={pending} />
+    </ActionForm>
+  );
+}
+
+/** Asks first, because turning it on again needs a card. */
+export function AutoRenewOff() {
+  const [asking, setAsking] = useState(false);
+  const [state, act, pending] = useActionState<FormState, FormData>(() => safely(turnOffAutoRenew()), {});
+  if (!asking) return <button type="button" onClick={() => setAsking(true)} className={`${lightPill} mt-4 w-full`}>Turn off auto renew</button>;
+  return (
+    <ActionForm act={act} className="mt-4 grid gap-3">
+      <p className="text-sm leading-relaxed">You will have to pay by hand when your plan ends. To turn it on again, tick it the next time you pay.</p>
+      <FormError>{state.error}</FormError>
+      <button type="submit" disabled={pending} className={`${darkPill} w-full`}>{pending ? "Please wait" : "Yes, turn it off"}</button>
+      <button type="button" onClick={() => setAsking(false)} className={`${lightPill} w-full`}>Keep it on</button>
+    </ActionForm>
+  );
+}
+
+/** Test mode only. Stands in for the day the plan ends. */
+export function TestRenew() {
+  const [state, act, pending] = useActionState<FormState, FormData>((previous, form) => safely(tryAutoRenew(previous, form)), {});
+  return (
+    <ActionForm act={act} className="grid gap-3">
+      <FormError>{state.error}</FormError>
+      <button type="submit" name="answer" value="pay" disabled={pending} className={`${lightPill} w-full`}>Renew now</button>
+      <button type="submit" name="answer" value="fail" disabled={pending} className={`${lightPill} w-full`}>Make the card fail</button>
     </ActionForm>
   );
 }

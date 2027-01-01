@@ -19,6 +19,9 @@ export const VOICE_UPDATE_CREDITS = 100;
 /** After a plan ends, a firm has this long to renew and keep its credits. Lawyers can still post with them. */
 export const LATE_DAYS = 7;
 
+/** With auto renew on, we tell the admin this many days before we charge. */
+export const WARN_DAYS = 3;
+
 export const planOf = (id: string | null) => PLANS.find((p) => p.id === id);
 export const planPrice = (plan: Plan, months: number) => plan.price * (months === 12 ? YEAR_PRICE_MONTHS : months);
 export const costOf = (voice: boolean) => (voice ? VOICE_UPDATE_CREDITS : UPDATE_CREDITS);

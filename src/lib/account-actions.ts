@@ -109,7 +109,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     id: firmId, name: firmName, slug: slugFor(firmName, (s) => store.firms.some((f) => f.slug === s)), initials: initialsOf(firmName), colour: "#1A56DB", logo: null,
     kind: solo ? "solo" : "firm", status: "pending", createdAt: now(),
     contactId: user.id, contactPhone: phone, cacNumber: cac, enrolmentNumber: enrolment,
-    checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: now(),
+    checksDone: [], decidedAt: null, decidedBy: null, declineReason: null, teamCheckedAt: now(), autoRenew: null,
   });
   store.members.push({ firmId, userId: user.id, role: "admin", lastLoginAt: null, allowedAt: now(), removedAt: null });
   store.activity.push({ at: now(), firmId, actor: "lawyer", actorId: user.id, action: "sign_up" });
@@ -167,6 +167,8 @@ export async function removeMember(userId: string): Promise<FormState> {
   if (!member) return { error: "This person is not on your team." };
   if (member.role === "admin" && activeAdmins(me.firm.id).length < 2) return { error: "Your firm needs at least one admin." };
   member.removedAt = now();
+  // It is their card, so it must not be charged once they have left.
+  if (me.firm.autoRenew?.turnedOnBy === userId) me.firm.autoRenew = null;
   endSessions(userId, me.firm.id);
   store.activity.push({ at: now(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "remove_member", aboutId: userId });
   revalidatePath("/team");

@@ -1,8 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { count, UPDATE_CREDITS, updatesIn } from "@/config/plans";
+import { count, naira, UPDATE_CREDITS, updatesIn, WARN_DAYS } from "@/config/plans";
 import { clientOf, creditsOf, getLawyer, myFirms, ready, toRow } from "./data";
-import { addDays, daysUntil, formatDate, untilLabel } from "./dates";
+import { addDays, daysUntil, formatDate, lagosToday, untilLabel } from "./dates";
 import { memberState, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
 import { initialsOf, store } from "./sample-store";
 import { lawyerSession } from "./session";
@@ -74,7 +74,7 @@ export function noticesFor({ user, firm, member }: Me): FirmNotice[] {
         title: "Check your team", text: "Do all your lawyers still work here?",
       });
     }
-    const { state, plan, next, endsOn, lastPostDay, monthStart, left } = creditsOf(firm);
+    const { state, plan, next, endsOn, lastPostDay, monthStart, left, auto } = creditsOf(firm);
     const say = (key: string, day: string, title: string, text: string) =>
       found.push({ key, kind: "credits", at: new Date(day).toISOString(), href: "/credits", title, text });
     if (!plan || !endsOn || !monthStart) {
@@ -82,7 +82,22 @@ export function noticesFor({ user, firm, member }: Me): FirmNotice[] {
     } else if (state === "ended") {
       say(`plan:ended:${endsOn}`, addDays(lastPostDay, 1), "Your plan has ended", "Your credits have expired and you cannot post updates. Your clients can still see their cases. Renew to carry on.");
     } else {
-      if (state === "late") {
+      const renewed = store.payments.findLast((p) => p.firmId === firm.id && p.autoFor && p.status === "paid");
+      if (renewed && Date.now() - Date.parse(renewed.paidAt!) < 14 * DAY) {
+        found.push({
+          key: `auto:paid:${renewed.id}`, kind: "credits", at: renewed.paidAt!, href: `/credits/receipt/${renewed.id}`,
+          title: "Your plan was renewed", text: `We charged ${naira(renewed.amount)} to your card. Tap to see the receipt.`,
+        });
+      }
+      if (auto?.failed) {
+        say(`auto:failed:${endsOn}`, lagosToday(), "Your card did not work", state === "late"
+          ? `We could not renew your plan. Pay by ${formatDate(lastPostDay)}${left > 0 ? ` to keep your ${count(left)} credits` : ""}.`
+          : `We could not renew your plan. It is paid until ${formatDate(endsOn)}. Pay again so you can keep posting.`);
+      } else if (auto && !next && state === "active") {
+        if (daysUntil(endsOn) <= WARN_DAYS) {
+          say(`auto:soon:${endsOn}`, addDays(endsOn, -WARN_DAYS), "Your plan renews soon", `We will charge ${naira(auto.amount)} to your card on ${formatDate(endsOn)}. You can turn this off on the Credits page.`);
+        }
+      } else if (state === "late") {
         say(`plan:late:${endsOn}`, endsOn, left > 0 ? "Renew to keep your credits" : "Renew your plan", left > 0 ? `You have ${count(left)} credits. They expire after ${formatDate(lastPostDay)}.` : `You cannot post until you renew.`);
       } else if (!next && daysUntil(endsOn) <= 5) {
         say(`plan:soon:${endsOn}`, addDays(endsOn, -5), "Your plan ends soon", `It is paid until ${formatDate(endsOn)}. Renew so you can keep posting and keep your credits.`);

@@ -22,7 +22,13 @@ export type Payment = {
   /** Set when a plan is paid. */
   startsOn: string | null;
   endsOn: string | null;
+  /** The admin ticked auto renew when paying for this plan. */
+  autoRenew: boolean;
+  /** Set when auto renew made this payment: the day the plan before it ends. One try for each such day. */
+  autoFor: string | null;
 };
+/** What the admin agreed to. It keeps this price until they pay again themselves. */
+export type AutoRenew = Pick<Payment, "planId" | "months" | "credits" | "amount"> & { turnedOnBy: string };
 type PlanPayment = Payment & { startsOn: string; endsOn: string };
 export type PlanState = "none" | "active" | "late" | "ended";
 
@@ -56,6 +62,23 @@ export function planDates(payments: Payment[], months: number, today: string) {
   const { state, endsOn } = planStanding(payments, today);
   const startsOn = endsOn && state !== "ended" ? endsOn : today;
   return { startsOn, endsOn: addMonthsToDay(startsOn, months) };
+}
+
+/**
+ * Auto renew charges on the day the plan ends, once. If that fails the admin has the 7 days to pay
+ * by hand. It never charges after those days, because the firm may have left.
+ */
+export function autoStanding(auto: AutoRenew | null, payments: Payment[], today: string) {
+  const { state, endsOn } = planStanding(payments, today);
+  if (!auto || !endsOn) return null;
+  const tried = payments.find((p) => p.autoFor === endsOn);
+  return {
+    ...auto,
+    chargeOn: endsOn,
+    failed: tried?.status === "failed" || state === "ended",
+    due: state === "late" && !tried,
+    tried: !!tried,
+  };
 }
 
 export type Lot = {

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { count, planOf } from "@/config/plans";
 import { product } from "@/config/product";
-import { creditsLeft, lotsFrom, planStanding, type Payment } from "./credits";
+import { autoStanding, creditsLeft, lotsFrom, planStanding, type Payment } from "./credits";
 import { addDays, addMonths, daysSince, daysUntil, formatDate, lagosToday } from "./dates";
 import { loginButtonCode } from "./login-button";
 import { firmBySlug, firmOf, INVITE_DAYS, memberState, openInvite, PAUSE_DAYS, teamCheckDue, userOf } from "./members";
@@ -377,6 +377,7 @@ export function creditsOf(firm: SampleFirm, empty = false) {
   return {
     ...standing,
     ...creditsLeft(lotsFrom(payments, dayOf), uses, today),
+    auto: autoStanding(firm.autoRenew, payments, today),
     /** Since this month of the plan began. */
     used: standing.monthStart ? used(standing.monthStart, addDays(today, 1)) : 0,
     past: [1, 2, 3, 4, 5, 6]
@@ -388,7 +389,7 @@ export function creditsOf(firm: SampleFirm, empty = false) {
 
 const paymentView = (p: Payment) => ({
   id: p.id, kind: p.kind, status: p.status, amount: p.amount, credits: p.credits, months: p.months,
-  startsOn: p.startsOn, endsOn: p.endsOn, at: p.paidAt ?? p.createdAt,
+  startsOn: p.startsOn, endsOn: p.endsOn, autoRenew: p.autoRenew, byItself: p.autoFor !== null, at: p.paidAt ?? p.createdAt,
   number: p.id.replaceAll("-", "").slice(-10).toUpperCase(),
   title: p.kind === "credits" ? `${count(p.credits)} extra credits` : `${planOf(p.planId)!.name} plan, ${p.months === 12 ? "1 year" : "1 month"}`,
 });

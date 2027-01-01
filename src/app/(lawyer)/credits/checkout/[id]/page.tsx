@@ -28,6 +28,9 @@ async function Checkout({ params }: Pick<PageProps<"/credits/checkout/[id]">, "p
     <FolderCard tone="sky" title={payment.title}>
       <p className="text-xs text-muted">{payment.firmName} pays</p>
       <p className="mt-1 text-4xl font-bold tracking-tight">{naira(payment.amount)}</p>
+      {payment.autoRenew && (
+        <p className="mt-4 text-sm leading-relaxed text-muted">Auto renew is on. This card will be charged again each {payment.months === 12 ? "year" : "month"}, until you turn it off.</p>
+      )}
       <TestCheckout id={payment.id} amount={payment.amount} />
     </FolderCard>
   );
