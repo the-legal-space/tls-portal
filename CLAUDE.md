@@ -127,6 +127,8 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 * `src/lib/payments.ts` is the only file that knows who takes the money. `testPayments` in `src/config/product.ts` opens our own pay page, where no money moves. It must be false before a real firm uses the portal.
 * To see a firm whose plan ended, log in as `tola@harbour.test`. `ife@delta.test` is in its 7 days.
 
+**Post page** (1 January 2027): the case box is `CasePicker`. Type a case or client name, or tap the arrow for the full list. Only a case picked from the list can be sent. The ready lines live in `src/config/ready-lines.ts`: 6 show, the rest are under "More lines".
+
 **Remove update:** for an update on the wrong case or with the wrong files. Only the lawyer who posted it, or an admin. The client loses the words, files and voice note at once, a waiting message is cancelled, and a court date it set goes back to the one before. The firm keeps all of it on the case page, marked Removed. The credits stay used and it cannot be undone. Any new client page must leave out updates with `removedAt`.
 
 **Client Login button:** in Settings, for admins. One line of plain code with no script, opening the firm's own login page in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.

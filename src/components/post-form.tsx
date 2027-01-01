@@ -8,18 +8,11 @@ import { formatDate } from "@/lib/dates";
 import { ACCEPT, checkFiles } from "@/lib/files";
 import type { CaseRow } from "@/lib/types";
 import { costOf, count } from "@/config/plans";
+import { FIRST_LINES, READY_LINES } from "@/config/ready-lines";
+import { CasePicker } from "./case-picker";
 import { field, FormError } from "./fields";
 import { darkPill, FolderCard, lightPill } from "./ui";
 import { VoiceRecorder, type Recording } from "./voice-recorder";
-
-const READY_LINES = [
-  { label: "Case adjourned", text: "Case adjourned." },
-  { label: "Hearing held", text: "The hearing went ahead today." },
-  { label: "Documents filed", text: "Documents filed." },
-  { label: "Waiting for date", text: "We are waiting for a court date." },
-  { label: "Judgment given", text: "Judgment has been given." },
-  { label: "Call the office", text: "Please call the office." },
-];
 
 type Props = {
   firmName: string;
@@ -54,11 +47,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
   const fileProblem = checkFiles(files);
   const cost = costOf(voice !== null);
   const over = cost - creditsLeft;
-  const open = cases.filter((c) => c.status !== "concluded");
-  const concluded = cases.filter((c) => c.status === "concluded");
-  const option = (c: Props["cases"][number]) => (
-    <option key={c.id} value={c.id}>{c.title} ({c.clientName})</option>
-  );
+  const [allLines, setAllLines] = useState(false);
   const picked = cases.find((c) => c.id === caseId);
 
   if (state.status === "posted") {
@@ -107,36 +96,25 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
     >
       <input type="hidden" name="key" value={key} />
 
-      <FolderCard tone="rose" title={<label htmlFor="caseId">1. Pick the case</label>}>
-        <div className="relative">
-          <select
-            id="caseId"
-            name="caseId"
-            required
-            value={caseId}
-            onChange={(e) => setCaseId(e.target.value)}
-            className={`${field} h-13 appearance-none truncate pr-11`}
-          >
-            <option value="" disabled>Choose a case</option>
-            {open.map(option)}
-            {concluded.length > 0 && <optgroup label="Concluded">{concluded.map(option)}</optgroup>}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2" aria-hidden="true" />
-        </div>
-        <Link href="/cases/new?next=post" className="mt-4 -mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
-          <FolderPlus className="size-4" aria-hidden="true" /> Add a new case
-        </Link>
-      </FolderCard>
+      {/* Above the next cards, so the open list is never behind them. */}
+      <div className="relative z-10">
+        <FolderCard tone="rose" title={<label htmlFor="caseSearch">1. Pick the case</label>}>
+          <CasePicker cases={cases} value={caseId} onChange={setCaseId} />
+          <Link href="/cases/new?next=post" className="mt-4 -mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+            <FolderPlus className="size-4" aria-hidden="true" /> Add a new case
+          </Link>
+        </FolderCard>
+      </div>
 
       <FolderCard tone="sky" title={<label htmlFor="body">2. Write the update</label>}>
-        <div className="mb-6 grid grid-cols-2 gap-3 @md:grid-cols-3">
-          {READY_LINES.map(({ label, text }) => (
+        <div className="grid grid-cols-2 gap-3 @md:grid-cols-3">
+          {(allLines ? READY_LINES : READY_LINES.slice(0, FIRST_LINES)).map(({ label, text }) => (
             <button
               key={label}
               type="button"
               aria-pressed={body === text}
               onClick={() => setBody(text)}
-              className={`min-h-16 rounded-2xl border px-4 py-3 text-left text-sm leading-snug font-medium transition-colors ${
+              className={`min-h-16 rounded-2xl border px-3 py-3 text-center text-sm leading-snug font-medium transition-colors ${
                 body === text ? "border-ink bg-ink text-white" : "border-line bg-white hover:bg-head"
               }`}
             >
@@ -144,6 +122,15 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          aria-expanded={allLines}
+          onClick={() => setAllLines(!allLines)}
+          className="my-3 flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold"
+        >
+          {allLines ? "Fewer lines" : "More lines"}
+          <ChevronDown className={`size-4 transition-transform ${allLines ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
         <textarea
           id="body"
           name="body"
