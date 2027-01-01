@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EntryPage } from "@/components/entry-page";
 import { LoginForm } from "@/components/login-form";
 import { lightPill } from "@/components/ui";
+import { getFirmPage } from "@/lib/data";
 import { SAMPLE_EMAIL, SAMPLE_PASSWORD } from "@/lib/sample-store";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -14,12 +15,22 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <EntryPage first="Welcome" rest="back" note="Log in to update your clients.">
       <Suspense><Ended searchParams={searchParams} /></Suspense>
       <LoginForm sampleEmail={SAMPLE_EMAIL} samplePassword={SAMPLE_PASSWORD} />
-      <Link href="/client" className={`${lightPill} mt-3 min-h-13 w-full text-base`}>I am a client</Link>
+      <Suspense fallback={<ToClient href="/client" />}><BackToFirm searchParams={searchParams} /></Suspense>
       <Link href="/signup" className="mt-3 flex min-h-11 flex-wrap content-center justify-center gap-x-1.5 text-sm text-muted">
         New here? <span className="font-semibold text-ink">Sign up your firm or yourself</span>
       </Link>
     </EntryPage>
   );
+}
+
+const ToClient = ({ href }: { href: string }) => (
+  <Link href={href} className={`${lightPill} mt-3 min-h-13 w-full text-base`}>I am a client</Link>
+);
+
+/** Someone who came from a firm's page goes back to that firm. */
+async function BackToFirm({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  const firm = await getFirmPage((await searchParams).firm);
+  return <ToClient href={firm ? `/f/${firm.slug}` : "/client"} />;
 }
 
 /** For someone whose login ended while they were away, or who has just chosen a new password. */

@@ -27,6 +27,8 @@ The portal plugs into any law firm's website. It is not a standalone product for
 
 How it works: each firm has a `slug`, made from its name at sign up, and its own login page at `/f/abc-chambers`. Its button opens that page, and its cases are at `/f/abc-chambers/cases`. A client sees only that firm's cases there, and nothing may show that they are with another firm. Links to a case carry the firm (`clientCasePath()`), so the login page can show the firm without saying whether the link is real. Never look the firm up from the case on a page that opens without login. Use `firmTab()` for the tab title and icon of every client page.
 
+The client phone number page has an "I am a lawyer" button to `/login`, and "I am a client" there goes back to the same firm.
+
 Needs the dev: the SMS sender name and the WhatsApp number still show one name for all firms, and a firm's own web address.
 
 ## 2. Who does what
