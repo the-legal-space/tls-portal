@@ -100,7 +100,7 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 
 **Client Login button:** in Settings, for admins. One line of plain code with no script, opening `/client` in a new tab. Set `address` in `src/config/product.ts` once the domain is bought.
 
-**Nav:** follows Oluwaseun's Infinitekala reference: a black panel, grey items, the current page in light blue with a small mark at the edge. Laptops can fold it to icons, tablets always show icons, phones have a bottom bar and the full panel under Menu.
+**Nav:** follows Oluwaseun's Infinitekala reference: a black panel that touches the left, top and bottom edges with square corners (1 January 2027), grey items, the current page in light blue with a small mark at the edge. Laptops can fold it to icons, tablets always show icons, phones have a bottom bar and the full panel under Menu.
 
 **Errors:** every form keeps what was typed and shows a message when the internet drops. Wrap new form actions in `safely()` from `src/lib/safely.ts`.
 

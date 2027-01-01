@@ -115,9 +115,9 @@ export function LawyerNav({ team, admin, manyFirms, needUpdate, small: startSmal
     <>
       <div
         data-nav={small ? "small" : "wide"}
-        className={`sticky top-6 z-10 hidden h-[calc(100dvh-3rem)] w-20 shrink-0 md:block ${small ? "" : "lg:w-60"}`}
+        className={`sticky top-0 z-10 hidden h-dvh w-20 shrink-0 md:block ${small ? "" : "lg:w-60"}`}
       >
-        <nav aria-label="Main" className="flex h-full flex-col overflow-x-hidden overflow-y-auto rounded-card bg-ink p-6 text-white [scrollbar-width:none] rail:px-4.5">
+        <nav aria-label="Main" className="flex h-full flex-col overflow-x-hidden overflow-y-auto bg-ink p-6 text-white [scrollbar-width:none] rail:px-4.5">
           <div className="shrink-0 border-b border-white/15 pb-6">
             <Logo white className="w-full rail:hidden" />
             <LogoMark className="mx-auto hidden w-8 rail:block" />
