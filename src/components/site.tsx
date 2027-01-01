@@ -18,18 +18,22 @@ export function Big({ as: Tag = "h2", first, children, className = "" }: {
 }
 
 export function SiteHeader() {
-  const link = "hidden min-h-11 items-center px-3 text-sm font-semibold hover:text-muted lg:inline-flex";
+  const link = "inline-flex min-h-11 items-center text-[0.8125rem] font-semibold whitespace-nowrap hover:text-muted sm:text-sm";
+  const pill = "whitespace-nowrap max-sm:px-4";
   return (
-    <header className="flex items-center justify-between gap-2 py-6">
-      <Link href="/" aria-label="Home" className="flex min-h-11 items-center"><Logo className="text-base max-[22.4rem]:w-[1.35em] max-[22.4rem]:overflow-hidden sm:text-2xl" /></Link>
-      <nav aria-label="Main" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+    // Laptops: the logo, the links in the exact centre, then the two buttons. Smaller screens: the links sit on a second row.
+    <header className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-2 py-6 lg:grid-cols-[1fr_auto_1fr]">
+      <Link href="/" aria-label="Home" className="flex min-h-11 items-center justify-self-start"><Logo className="text-lg sm:text-2xl" /></Link>
+      <nav aria-label="Main" className="flex justify-between max-lg:order-last max-lg:col-span-2 sm:justify-center sm:gap-8">
         <Link href="/#how" className={link}>How it works</Link>
         <Link href="/#security" className={link}>Security</Link>
         <Link href="/#prices" className={link}>Prices</Link>
-        <Link href="/login" className={`${lightPill} whitespace-nowrap max-sm:px-3`}>Log in</Link>
-        <Link href="/client" className={`${lightPill} whitespace-nowrap max-sm:px-3`}>I&apos;m a client</Link>
-        <Link href="/signup" className={`${darkPill} max-sm:hidden`}>Sign up</Link>
+        <Link href="/client" className={link}>I&apos;m a client</Link>
       </nav>
+      <div className="flex gap-1.5 justify-self-end sm:gap-2">
+        <Link href="/login" className={`${lightPill} ${pill}`}>Log in</Link>
+        <Link href="/signup" className={`${darkPill} ${pill}`}>Sign up</Link>
+      </div>
     </header>
   );
 }

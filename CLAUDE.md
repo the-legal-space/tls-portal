@@ -14,7 +14,7 @@ Goal: clients stop calling the firm to ask for updates.
 
 It is not AI, not a website product and not a full office system. Do not add those features.
 
-Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is the shield, then *Case* in the italic serif and Update in the normal font. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" in the site footer opens the main website.
+Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The logo (`Logo`) is only the words: *Case* in the italic serif and Update in the normal font. No shield or other symbol (Oluwaseun, 1 January 2027). The folded menu shows *Case*, and the browser tab icon is the same italic C. Lawyers see it on the site, login, sign up and the menu. Clients never do. "By The Legal Space" in the site footer opens the main website.
 
 ### White label (Oluwaseun, 1 January 2027)
 
@@ -34,10 +34,11 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 ### Microsite (Oluwaseun, 1 January 2027)
 
 * `/` is the public page for law firms and `/terms` holds the Terms. Shared parts are in `src/components/site.tsx`. It sells to lawyers, so our logo shows here. Client pages never link to it.
-* The look is his bento references: big rounded tiles in the portal's own colours. He hates empty space in cards and sections that repeat, so each section has its own layout. The top menu has "I'm a client", which opens `/client`.
+* The look is his bento references: big rounded tiles in the portal's own colours. He hates empty space in cards and sections that repeat, so each section has its own layout. The top menu has How it works, Security, Prices and "I'm a client" (opens `/client`) as plain links in the centre, with Log in and Sign up at the far right. On phones the links sit on a second row.
+* The hero shows only the dashboard, cut off by the right and bottom edges of the black card. No phone, message or tag on top of it (Oluwaseun, 1 January 2027).
 * The screens are real screenshots of the portal with the made up cases, in `src/images`. Take them again when those pages change.
 * The demo film is `public/demo-wide.mp4` for laptops and `demo-tall.mp4` for phones, made from real screens, with no sound. `DemoVideo` loads it only when it is on the screen. Make it again when the post page or the client's case page changes.
-* Motion is all CSS, in `globals.css`: `enter` and `pop` play once, `marquee` keeps the ready lines moving, `reveal`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
+* Motion is all CSS, in `globals.css`: `enter` plays once, `marquee` keeps the ready lines moving, `reveal`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
 * Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
 * Search engines are kept out while `testPayments` is true.
 * Sign up needs a tick for the Terms. We save when, and which Terms. Change `termsFrom` in `src/config/product.ts` when the Terms change. A lawyer must check the Terms before a real firm signs up.

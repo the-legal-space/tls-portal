@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Eye, Lock, Play, ShieldCheck, UserRoundCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, Lock, Play, ShieldCheck, UserRoundCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
@@ -10,7 +10,6 @@ import { LATE_DAYS, naira, PLANS, UPDATE_CREDITS, updatesIn, VOICE_UPDATE_CREDIT
 import { READY_LINES } from "@/config/ready-lines";
 import { product } from "@/config/product";
 import photo from "@/images/client-on-phone.webp";
-import caseScreen from "@/images/screen-case.webp";
 import casesScreen from "@/images/screen-cases.webp";
 import firmScreen from "@/images/screen-firm.webp";
 import postScreen from "@/images/screen-post.webp";
@@ -64,19 +63,19 @@ export default function HomePage() {
 }
 
 /** A real screen of the portal in a phone. It runs off the bottom of whatever holds it. */
-function Phone({ screen, alt, sizes, preload, className = "" }: { screen: StaticImageData; alt: string; sizes: string; preload?: boolean; className?: string }) {
+function Phone({ screen, alt, sizes, className = "" }: { screen: StaticImageData; alt: string; sizes: string; className?: string }) {
   return (
     <div className={`overflow-hidden rounded-t-[2.25rem] border-x-[6px] border-t-[6px] border-neutral-900 bg-neutral-900 shadow-2xl ${className}`}>
-      <Image src={screen} alt={alt} sizes={sizes} preload={preload} className="w-full rounded-t-[1.85rem]" />
+      <Image src={screen} alt={alt} sizes={sizes} className="w-full rounded-t-[1.85rem]" />
     </div>
   );
 }
 
 /** The message a client gets, as it pops up on their phone. */
-function Message({ courtDate = false, className = "", style }: { courtDate?: boolean; className?: string; style?: CSSProperties }) {
+function Message({ className = "" }: { className?: string }) {
   return (
-    <div style={style} className={`rounded-3xl bg-mint p-4 text-sm leading-snug text-ink shadow-2xl ${className}`}>
-      <p className="font-medium">{messageText(FIRM, courtDate)}</p>
+    <div className={`rounded-3xl bg-mint p-4 text-sm leading-snug text-ink shadow-2xl ${className}`}>
+      <p className="font-medium">{messageText(FIRM)}</p>
       <p className="mt-1.5 text-right text-xs text-neutral-700">Now</p>
     </div>
   );
@@ -94,17 +93,11 @@ function Hero() {
           </Link>
         </div>
       </div>
-      <div className="relative h-[25rem] sm:h-[32rem] lg:h-full">
-        <div className="enter absolute top-12 right-5 bottom-0 left-[34%] overflow-hidden rounded-t-2xl bg-canvas sm:right-8 sm:left-[26%] lg:top-20 lg:left-[24%]" style={after(0.1)}>
-          <Image src={casesScreen} alt="The lawyer's list of cases" sizes="(width >= 40rem) 56rem, 44rem" preload className="w-[44rem] max-w-none sm:w-[56rem]" />
+      {/* No space on the right or below: the screen is cut off by the edge of the card. */}
+      <div className="relative h-[22rem] sm:h-[32rem] lg:h-full">
+        <div className="enter absolute top-4 right-0 bottom-0 left-6 overflow-hidden rounded-tl-2xl border-t border-l border-white/25 bg-ink sm:left-12 lg:top-24" style={after(0.1)}>
+          <Image src={casesScreen} alt="The lawyer's list of cases" sizes="(width >= 40rem) 60rem, 44rem" preload className="w-[44rem] max-w-none sm:w-[60rem]" />
         </div>
-        <div className="enter absolute top-20 left-6 w-52 sm:left-12 sm:w-64 lg:top-36 lg:left-6 lg:w-72" style={after(0.3)}>
-          <Phone screen={caseScreen} alt="What the client sees: the latest update, the next court date and the documents" sizes="18rem" preload />
-        </div>
-        <Message courtDate className="pop absolute top-4 left-10 w-56 sm:left-24 sm:w-72 lg:top-20 lg:left-16" style={after(1)} />
-        <p className="pop absolute right-9 bottom-8 flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-2xl sm:right-12 lg:bottom-12" style={after(1.7)}>
-          <Check className="size-4" aria-hidden="true" /> Delivered
-        </p>
       </div>
     </section>
   );
