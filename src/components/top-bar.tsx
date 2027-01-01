@@ -7,7 +7,7 @@ import { Logo } from "./logo";
 export function TopBar({ person, firmName, unread }: Pick<MenuInfo, "person" | "firmName" | "unread">) {
   return (
     <div className="mb-8 flex items-center justify-between gap-4 md:float-right md:mb-0 md:ml-6">
-      <Link href="/cases" className="md:hidden"><Logo className="w-36" /></Link>
+      <Link href="/cases" className="flex min-h-11 items-center md:hidden"><Logo className="text-xl" /></Link>
       <div className="flex shrink-0 items-center gap-2">
         <Link
           href="/notifications"

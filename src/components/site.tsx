@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { product } from "@/config/product";
-import { ProductLogo } from "./logo";
+import { Logo } from "./logo";
 import { darkPill, lightPill } from "./ui";
 
 // The parts shared by the public pages: the microsite and the Terms. Clients of a firm never need them.
@@ -21,7 +21,7 @@ export function SiteHeader() {
   const link = "hidden min-h-11 items-center px-3 text-sm font-semibold hover:text-muted lg:inline-flex";
   return (
     <header className="flex items-center justify-between gap-2 py-6">
-      <Link href="/" aria-label="Home" className="flex min-h-11 items-center"><ProductLogo className="text-[0.9375rem] max-[22.4rem]:w-6 max-[22.4rem]:overflow-hidden sm:text-xl" /></Link>
+      <Link href="/" aria-label="Home" className="flex min-h-11 items-center"><Logo className="text-base max-[22.4rem]:w-[1.35em] max-[22.4rem]:overflow-hidden sm:text-2xl" /></Link>
       <nav aria-label="Main" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <Link href="/#how" className={link}>How it works</Link>
         <Link href="/#security" className={link}>Security</Link>
@@ -39,14 +39,14 @@ export function SiteFooter() {
   return (
     <footer className="mt-6 grid gap-6 py-10 md:grid-cols-[1fr_auto] md:items-end">
       <div>
-        <ProductLogo className="text-xl" />
-        <p className="mt-4 text-sm leading-relaxed text-muted">By {product.company}<br />8B Chris Alli Crescent, Ikoyi, Lagos, Nigeria</p>
+        <Logo className="text-2xl" />
+        <a href={product.website} className={`${link} mt-2`}>By {product.company}</a>
+        <p className="text-sm leading-relaxed text-muted">8B Chris Alli Crescent, Ikoyi, Lagos, Nigeria</p>
       </div>
       <nav aria-label="More" className="flex flex-wrap gap-x-6">
         <Link href="/terms" className={link}>Terms</Link>
         <Link href="/login" className={link}>Lawyer login</Link>
         <Link href="/client" className={link}>I&apos;m a client</Link>
-        {product.website && <a href={product.website} className={link}>Main website</a>}
       </nav>
     </footer>
   );

@@ -17,7 +17,7 @@ export function EntryFrame({ first = "Post", line = "an update. Your client sees
   return (
     <main style={{ "--wave": look?.colour, color: look?.text } as CSSProperties} className="wave text-white flex min-h-dvh flex-col sm:items-center sm:justify-center sm:p-6 lg:h-dvh">
       <div className="mx-6 mt-8 mb-12 max-w-full sm:mx-0 sm:mt-2 sm:mb-8 lg:hidden">
-        {brand ?? <Logo white className="w-52 sm:w-56" />}
+        {brand ?? <Logo white className="text-[1.625rem]" />}
       </div>
       <div className="grid w-full flex-1 rounded-t-[2rem] bg-white text-ink sm:max-w-lg sm:flex-none sm:rounded-[2rem] lg:h-full lg:max-w-none lg:grid-cols-2 lg:grid-rows-1 lg:p-3">
         <div className="flex min-w-0 lg:overflow-y-auto">
@@ -25,7 +25,7 @@ export function EntryFrame({ first = "Post", line = "an update. Your client sees
         </div>
         <div className="wave wave-panel hidden rounded-3xl lg:block">
           <div className="flex h-full flex-col justify-between p-10" style={{ color: look?.text ?? "#ffffff" }}>
-            {brand ?? <Logo white className="w-56" />}
+            {brand ?? <Logo white className="text-[1.75rem]" />}
             <p className="max-w-sm text-2xl leading-snug font-semibold text-balance">
               <span className="font-serif text-[1.2em] font-normal italic">{first}</span> {line}
             </p>

@@ -119,7 +119,7 @@ export function LawyerNav({ team, admin, manyFirms, needUpdate, small: startSmal
       >
         <nav aria-label="Main" className="flex h-full flex-col overflow-x-hidden overflow-y-auto bg-ink p-6 text-white [scrollbar-width:none] rail:px-4.5">
           <div className="shrink-0 border-b border-white/15 pb-6">
-            <Logo white className="w-full rail:hidden" />
+            <Logo white className="text-2xl rail:hidden" />
             <LogoMark className="mx-auto hidden w-8 rail:block" />
           </div>
           {panel}
@@ -175,7 +175,7 @@ export function LawyerNav({ team, admin, manyFirms, needUpdate, small: startSmal
       >
         <nav aria-label="Menu" className="flex min-h-full flex-col p-6">
           <div className="flex items-center justify-between gap-6 border-b border-white/15 pb-6">
-            <Logo white className="min-w-0 flex-1" />
+            <Logo white className="min-w-0 flex-1 text-2xl" />
             <button type="button" aria-label="Close menu" onClick={close} className="-m-2.5 grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10">
               <X className="size-5" aria-hidden="true" />
             </button>
