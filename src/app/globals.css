@@ -70,21 +70,8 @@
       var(--wave-colour) url("/wave-small.webp") top center / auto 16rem no-repeat;
     background-blend-mode: normal, screen;
   }
-  /* A tall tile on a phone: the dots fill it. */
-  .wave.wave-tall {
-    background: linear-gradient(0deg, var(--wave-colour) 12%, transparent 60%), var(--wave-colour) url("/wave.webp") 68% center / cover no-repeat;
-    background-blend-mode: normal, screen;
-  }
-  /* The dots stay at the edges, so words in the middle are easy to read. */
-  .wave-quiet,
-  .wave.wave-quiet {
-    background:
-      radial-gradient(closest-side, var(--wave-colour) 55%, transparent) center / 120% 130% no-repeat,
-      var(--wave-colour) url("/wave.webp") center / cover no-repeat;
-    background-blend-mode: normal, screen;
-  }
   @media (width >= 40rem) {
-    .wave:not(.wave-quiet) {
+    .wave {
       background: var(--wave-colour) url("/wave.webp") center / cover no-repeat;
       background-blend-mode: screen;
     }
@@ -95,6 +82,70 @@
       background-blend-mode: normal, screen;
     }
   }
+}
+
+/* The microsite's black card: plain behind the words, dots behind the screens. */
+@layer components {
+  .hero-wave {
+    background:
+      linear-gradient(180deg, var(--color-ink) 45%, transparent 75%),
+      var(--color-ink) url("/wave.webp") 70% bottom / auto 60% no-repeat;
+  }
+  @media (width >= 64rem) {
+    .hero-wave {
+      background:
+        linear-gradient(90deg, var(--color-ink) 35%, transparent 70%),
+        var(--color-ink) url("/wave.webp") right center / cover no-repeat;
+    }
+  }
+}
+
+/* The microsite's motion. It is all CSS: things enter once, then follow the scroll.
+   A browser without scroll timelines shows everything in place. */
+@layer components {
+  .enter {
+    animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .pop {
+    animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .zoom {
+      animation: zoom linear both;
+      animation-timeline: view();
+    }
+    .slide {
+      animation: slide linear both;
+      animation-timeline: view();
+    }
+    .play {
+      animation: play linear both;
+      animation-timeline: view();
+      animation-range: entry 100% exit 0%;
+    }
+  }
+}
+@keyframes rise {
+  from { opacity: 0; translate: 0 3.5rem; }
+}
+@keyframes pop {
+  from { opacity: 0; scale: 0.7; translate: 0 1.5rem; }
+}
+@keyframes zoom {
+  from { scale: 1.2; }
+  to { scale: 1; }
+}
+@keyframes slide {
+  to { translate: calc(100vw - 100%) 0; }
+}
+@keyframes play {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 
 /* Short laptop screens: tighter, so the whole form shows without scrolling. */

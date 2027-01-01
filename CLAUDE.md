@@ -34,7 +34,10 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 ### Microsite (Oluwaseun, 1 January 2027)
 
 * `/` is the public page for law firms and `/terms` holds the Terms. Shared parts are in `src/components/site.tsx`. It sells to lawyers, so our logo shows here. Client pages never link to it.
-* The look is his bento references: big rounded tiles in the portal's own colours, with the phone and small pictures drawn in code. Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
+* The look is his bento references: big rounded tiles in the portal's own colours. He hates empty space in cards and sections that repeat, so each section has its own layout. The top menu has "I'm a client", which opens `/client`.
+* The screens are real screenshots of the portal with the made up cases, in `src/images`. Take them again when those pages change.
+* Motion is all CSS, in `globals.css`: `enter` and `pop` play once, `reveal`, `slide`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
+* Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
 * Search engines are kept out while `testPayments` is true.
 * Sign up needs a tick for the Terms. We save when, and which Terms. Change `termsFrom` in `src/config/product.ts` when the Terms change. A lawyer must check the Terms before a real firm signs up.
 
