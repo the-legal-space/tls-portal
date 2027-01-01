@@ -11,7 +11,7 @@ export const tones = {
 export type Tone = keyof typeof tones;
 
 export const pill =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors [&_svg]:shrink-0";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-[color,background-color,scale] duration-200 active:scale-95 [&_svg]:shrink-0";
 export const darkPill = `${pill} bg-ink text-white hover:bg-neutral-800 disabled:bg-neutral-400`;
 export const lightPill = `${pill} border border-line bg-white hover:bg-head`;
 

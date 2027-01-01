@@ -39,7 +39,7 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 * The screens are real screenshots of the portal with the made up cases, in `src/images`. Take them again when those pages change.
 * The demo film is `public/demo-wide.mp4` for laptops and `demo-tall.mp4` for phones, made from real screens, with no sound. `DemoVideo` loads it only when it is on the screen. Make it again when the post page or the client's case page changes.
 * Sharing a link shows `public/share.jpg` (1200 by 630), set by `shareCard()` on `/`, `/terms`, `/signup` and `/login` only. Never on a client page or in the layout. Make it again, with a new file name, when the dashboard changes, because apps keep the old picture.
-* Motion is all CSS, in `globals.css`: `enter` plays once, `marquee` keeps the ready lines moving, `reveal`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
+* Motion is CSS in `globals.css`. `enter` plays when the page opens. `reveal` plays once when a part is well inside the screen, told by `ScrollMotion`, with `pop` for small things and `up` for phones. Scroll linked fades were too quiet for him, so do not go back to them (Oluwaseun, 1 January 2027). `lift` and the buttons answer a finger or mouse. People who turn motion off see everything still.
 * Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
 * Search engines are kept out while `testPayments` is true.
 * Sign up needs a tick for the Terms. We save when, and which Terms. Change `termsFrom` in `src/config/product.ts` when the Terms change. A lawyer must check the Terms before a real firm signs up.

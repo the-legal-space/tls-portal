@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { product } from "@/config/product";
 import { Logo } from "./logo";
+import { ScrollMotion } from "./scroll-motion";
 import { darkPill, lightPill } from "./ui";
 
 // The parts shared by the public pages: the microsite and the Terms. Clients of a firm never need them.
@@ -12,13 +13,13 @@ export function Big({ as: Tag = "h2", first, children, className = "" }: {
 }) {
   return (
     <Tag className={`font-semibold tracking-tight text-balance ${className || "text-4xl leading-[1.08] sm:text-5xl"}`}>
-      <span className="font-serif text-[1.14em] font-normal italic">{first}</span> {children}
+      <span className="first-word inline-block origin-bottom-left font-serif text-[1.14em] font-normal italic">{first}</span> {children}
     </Tag>
   );
 }
 
 export function SiteHeader() {
-  const link = "inline-flex min-h-11 items-center text-[0.8125rem] font-semibold whitespace-nowrap hover:text-muted sm:text-sm";
+  const link = "inline-flex min-h-11 items-center text-[0.8125rem] font-semibold whitespace-nowrap transition hover:text-muted active:scale-95 sm:text-sm";
   const pill = "whitespace-nowrap max-sm:px-4";
   return (
     // Laptops: the logo, the links in the exact centre, then the two buttons. Smaller screens: the links sit on a second row.
@@ -58,5 +59,5 @@ export function SiteFooter() {
 
 export const SitePage = ({ children }: { children: ReactNode }) => (
   // Clipped sideways, because the moving ready lines are wider than the screen.
-  <div className="overflow-x-clip"><div className="mx-auto max-w-7xl px-6"><SiteHeader />{children}<SiteFooter /></div></div>
+  <div className="overflow-x-clip"><div className="mx-auto max-w-7xl px-6"><SiteHeader />{children}<SiteFooter /></div><ScrollMotion /></div>
 );
