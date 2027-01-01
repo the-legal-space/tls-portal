@@ -16,6 +16,16 @@ It is not AI, not a website product and not a full office system. Do not add tho
 
 Product name: TLS Portal by The Legal Space. TLS Portal is a working name, so keep it in one config file.
 
+### White label (Oluwaseun, 1 January 2027)
+
+The portal plugs into any law firm's website. It is not a standalone product for clients. Most clients start on their own firm's website and never come to us, so:
+
+* A client must feel they are still with their firm. Judge every client screen, link and message by that.
+* It must work with any website, whatever it was built with.
+* Lawyers and TLS staff still log in to TLS Portal itself.
+
+Not there yet on 1 January 2027: `/client`, `/client/code` and `/c/[id]/code` show The Legal Space logo, every firm's button opens the same `/client` page, client pages say "TLS Portal" in the browser tab and "Powered by TLS Portal" at the bottom, and the SMS sender name is TLS Portal.
+
 ## 2. Who does what
 
 * Oluwaseun: design and the app, using Claude Code.
