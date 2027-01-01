@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { product } from "@/config/product";
-import { Logo } from "./logo";
+import { ProductLogo } from "./logo";
 import { darkPill, lightPill } from "./ui";
 
 // The parts shared by the public pages: the microsite and the Terms. Clients of a firm never need them.
@@ -21,14 +21,14 @@ export function SiteHeader() {
   const link = "hidden min-h-11 items-center px-3 text-sm font-semibold hover:text-muted lg:inline-flex";
   return (
     <header className="flex items-center justify-between gap-2 py-6">
-      <Link href="/" aria-label="Home" className="flex min-h-11 items-center"><Logo className="w-26 min-[22rem]:w-34 sm:w-52" /></Link>
-      <nav aria-label="Main" className="flex shrink-0 items-center">
+      <Link href="/" aria-label="Home" className="flex min-h-11 items-center"><ProductLogo className="text-[0.9375rem] max-[22.4rem]:w-6 max-[22.4rem]:overflow-hidden sm:text-xl" /></Link>
+      <nav aria-label="Main" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <Link href="/#how" className={link}>How it works</Link>
         <Link href="/#security" className={link}>Security</Link>
         <Link href="/#prices" className={link}>Prices</Link>
-        <Link href="/login" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold hover:text-muted">Log in</Link>
-        <Link href="/client" className={`${lightPill} max-sm:px-4`}>I&apos;m a client</Link>
-        <Link href="/signup" className={`${darkPill} ml-2 max-sm:hidden`}>Sign up</Link>
+        <Link href="/login" className={`${lightPill} whitespace-nowrap max-sm:px-3`}>Log in</Link>
+        <Link href="/client" className={`${lightPill} whitespace-nowrap max-sm:px-3`}>I&apos;m a client</Link>
+        <Link href="/signup" className={`${darkPill} max-sm:hidden`}>Sign up</Link>
       </nav>
     </header>
   );
@@ -39,8 +39,8 @@ export function SiteFooter() {
   return (
     <footer className="mt-6 grid gap-6 py-10 md:grid-cols-[1fr_auto] md:items-end">
       <div>
-        <Logo className="w-48" />
-        <p className="mt-4 text-sm leading-relaxed text-muted">8B Chris Alli Crescent, Ikoyi, Lagos, Nigeria</p>
+        <ProductLogo className="text-xl" />
+        <p className="mt-4 text-sm leading-relaxed text-muted">By {product.company}<br />8B Chris Alli Crescent, Ikoyi, Lagos, Nigeria</p>
       </div>
       <nav aria-label="More" className="flex flex-wrap gap-x-6">
         <Link href="/terms" className={link}>Terms</Link>
@@ -53,5 +53,6 @@ export function SiteFooter() {
 }
 
 export const SitePage = ({ children }: { children: ReactNode }) => (
-  <div className="mx-auto max-w-7xl px-6"><SiteHeader />{children}<SiteFooter /></div>
+  // Clipped sideways, because the moving ready lines are wider than the screen.
+  <div className="overflow-x-clip"><div className="mx-auto max-w-7xl px-6"><SiteHeader />{children}<SiteFooter /></div></div>
 );

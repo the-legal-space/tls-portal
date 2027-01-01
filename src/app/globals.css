@@ -100,6 +100,34 @@
   }
 }
 
+/* Our wave in blue dots, for a light card. The picture is white dots on black, so it works as a mask. */
+@layer components {
+  .dots {
+    position: relative;
+    isolation: isolate;
+  }
+  @supports (mask-mode: luminance) {
+    .dots::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: #1a56db;
+      /* Faded out behind the words. */
+      mask:
+        linear-gradient(180deg, transparent 50%, #000 80%),
+        url("/wave.webp") 60% bottom / cover no-repeat;
+      mask-mode: alpha, luminance;
+      mask-composite: intersect;
+    }
+    @media (width >= 64rem) {
+      .dots::before {
+        mask-image: linear-gradient(90deg, transparent 32%, #000 62%), url("/wave.webp");
+      }
+    }
+  }
+}
+
 /* The microsite's motion. It is all CSS: things enter once, then follow the scroll.
    A browser without scroll timelines shows everything in place. */
 @layer components {
@@ -109,6 +137,14 @@
   .pop {
     animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
   }
+  /* Two copies side by side, so it never runs out. It stops under a finger or mouse. */
+  .marquee {
+    animation: marquee 36s linear infinite;
+  }
+  .marquee:hover,
+  .marquee:active {
+    animation-play-state: paused;
+  }
   @supports (animation-timeline: view()) {
     .reveal {
       animation: rise linear both;
@@ -117,10 +153,6 @@
     }
     .zoom {
       animation: zoom linear both;
-      animation-timeline: view();
-    }
-    .slide {
-      animation: slide linear both;
       animation-timeline: view();
     }
     .play {
@@ -140,8 +172,8 @@
   from { scale: 1.2; }
   to { scale: 1; }
 }
-@keyframes slide {
-  to { translate: calc(100vw - 100%) 0; }
+@keyframes marquee {
+  to { translate: -50% 0; }
 }
 @keyframes play {
   from { clip-path: inset(0 100% 0 0); }

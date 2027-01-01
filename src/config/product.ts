@@ -1,6 +1,6 @@
-/** The product name is a working name. Change it here only. */
+/** The product name lives here only. */
 export const product = {
-  name: "TLS Portal",
+  name: "Case Update",
   company: "The Legal Space",
   /** The main website, for example "https://example.com". The link shows once this is set. */
   website: "https://thelegalspace.com",

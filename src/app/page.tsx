@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { DemoVideo } from "@/components/demo-video";
 import { Big, SitePage } from "@/components/site";
 import { darkPill, lightPill } from "@/components/ui";
 import { LATE_DAYS, naira, PLANS, UPDATE_CREDITS, updatesIn, VOICE_UPDATE_CREDITS, YEAR_PRICE_MONTHS } from "@/config/plans";
@@ -36,13 +37,22 @@ export default function HomePage() {
       <main>
         <Hero />
         <Lines />
+        <section className={gap}>
+          <Big first="Watch" className="text-4xl leading-[1.08] sm:text-6xl">one update, start to finish</Big>
+          <div className={`${tile} reveal mt-10`}>
+            <DemoVideo label="A lawyer posts an update. The client gets a message, enters a code and sees the case. No sound." />
+          </div>
+        </section>
         <Steps />
         <Features />
         <Security />
         <Prices />
         <Questions />
-        <section className={`${tile} reveal flex flex-col gap-8 bg-sky p-6 py-10 sm:p-12 lg:flex-row lg:items-end lg:justify-between`}>
-          <Big first="Start" className="text-5xl leading-[1.02] sm:text-7xl">with<br />one case</Big>
+        <section className={`${tile} dots reveal flex min-h-[34rem] flex-col justify-between gap-10 bg-sky p-6 py-10 sm:p-12 lg:min-h-[38rem]`}>
+          <div>
+            <Big first="Start" className="text-6xl leading-[1] sm:text-8xl">with<br />one case</Big>
+            <p className="mt-6 max-w-sm text-lg leading-relaxed text-neutral-800">Add one client. Post one update. They see it on their phone, and nobody has to call.</p>
+          </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/signup" className={`${darkPill} min-h-13 px-7 text-base`}>Sign up your firm <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/login" className={`${lightPill} min-h-13 border-white px-7 text-base`}>Log in</Link>
@@ -74,9 +84,9 @@ function Message({ courtDate = false, className = "", style }: { courtDate?: boo
 
 function Hero() {
   return (
-    <section className={`${tile} hero-wave grid text-white lg:h-[39rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]`}>
+    <section className={`${tile} hero-wave grid text-white lg:h-[39rem] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]`}>
       <div className="flex flex-col justify-center p-6 pt-10 sm:p-12 lg:pr-0">
-        <Big as="h1" first="Fewer" className="text-[3.25rem] leading-[1] sm:text-7xl xl:text-[5.25rem]">calls.<br />Calmer clients.</Big>
+        <Big as="h1" first="Fewer" className="text-[10.2vw] leading-[1.04] sm:text-[4.25rem] xl:text-[5.25rem]">calls.<br /><span className="whitespace-nowrap">Calmer clients.</span></Big>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-neutral-300">{description}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/signup" className={`${lightPill} min-h-13 border-white px-7 text-base text-ink`}>
@@ -91,7 +101,7 @@ function Hero() {
         <div className="enter absolute top-20 left-6 w-52 sm:left-12 sm:w-64 lg:top-36 lg:left-6 lg:w-72" style={after(0.3)}>
           <Phone screen={caseScreen} alt="What the client sees: the latest update, the next court date and the documents" sizes="18rem" preload />
         </div>
-        <Message courtDate className="pop absolute top-4 left-10 w-60 sm:left-24 sm:w-72 lg:top-20 lg:left-16" style={after(1)} />
+        <Message courtDate className="pop absolute top-4 left-10 w-56 sm:left-24 sm:w-72 lg:top-20 lg:left-16" style={after(1)} />
         <p className="pop absolute right-9 bottom-8 flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-2xl sm:right-12 lg:bottom-12" style={after(1.7)}>
           <Check className="size-4" aria-hidden="true" /> Delivered
         </p>
@@ -100,43 +110,57 @@ function Hero() {
   );
 }
 
-/** The ready lines in big type. They slide sideways as the page scrolls. */
+/** The ready lines in big type, always moving, from one edge of the screen to the other. */
 function Lines() {
   return (
-    <section className="-mx-6 overflow-hidden pt-16 sm:pt-20" aria-label="Ready lines">
-      <p className="px-6 text-sm font-semibold text-muted">Tap a line and send. No typing.</p>
-      <ul className="slide mt-3 flex w-max items-baseline gap-x-8 px-6 pt-1 pb-3 text-4xl font-semibold tracking-tight sm:text-6xl">
-        {[0, 1, 2, 4, 9, 12].map((i, n) => (
-          <li key={i} className={`whitespace-nowrap ${n % 2 ? "font-serif text-[1.1em] leading-[1.1] font-normal italic" : ""}`}>{READY_LINES[i].label}</li>
-        ))}
-      </ul>
+    <section className="pt-16 sm:pt-20" aria-label="Ready lines">
+      <p className="text-sm font-semibold text-muted">Tap a line and send. No typing.</p>
+      <div className="relative left-1/2 mt-3 w-screen -translate-x-1/2 overflow-hidden">
+        <div className="marquee flex w-max text-4xl font-semibold tracking-tight sm:text-6xl">
+          {[false, true].map((copy) => (
+            <ul key={String(copy)} aria-hidden={copy} className="flex shrink-0 items-baseline gap-x-10 pt-1 pr-10 pb-3">
+              {[0, 1, 2, 4, 9, 12, 3, 5].map((i, n) => (
+                <li key={i} className={`whitespace-nowrap ${n % 2 ? "font-serif text-[1.1em] leading-[1.1] font-normal italic" : ""}`}>{READY_LINES[i].label}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
 
-const STEPS = [
-  ["Add your client", "Their name, phone number and case."],
-  ["Post an update", "Tap a ready line, type your own or record your voice."],
-  ["They get a message", "It names your firm and gives no case details."],
-  ["They see the case", "The latest update, the next court date and the files."],
+const chip = "rounded-full px-3 py-2 text-xs font-semibold whitespace-nowrap";
+const STEPS: { title: string; text: string; tone: string; picture: ReactNode }[] = [
+  { title: "Add your client", text: "Their name, phone number and case.", tone: "bg-lilac",
+    picture: <><span className={`${chip} bg-white`}>Chinedu Okafor</span><span className={`${chip} bg-white`}>0800 000 0001</span></> },
+  { title: "Post an update", text: "Tap a ready line, type or record your voice.", tone: "bg-butter",
+    picture: <><span className={`${chip} bg-white`}>{READY_LINES[0].label}</span><span className={`${chip} bg-ink text-white`}>{READY_LINES[1].label}</span></> },
+  { title: "They get a message", text: "It names your firm and gives no case details.", tone: "bg-mint",
+    picture: <span className="rounded-2xl bg-white px-3 py-2 text-xs leading-snug font-semibold">{messageText(FIRM)}</span> },
+  { title: "They see the case", text: "The latest update, next court date and files.", tone: "bg-sky",
+    picture: <><span className={`${chip} bg-white`}>Court, 21 January</span><span className={`${chip} bg-white`}>Hearing notice.pdf</span></> },
 ];
 
 function Steps() {
   return (
-    <section id="how" className={`scroll-mt-6 grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16 ${gap}`}>
-      <div className={`${tile} reveal relative aspect-[3/4] max-lg:max-h-[38rem] max-lg:w-full lg:aspect-[4/5]`}>
+    <section id="how" className={`scroll-mt-6 grid gap-6 lg:grid-cols-[5fr_7fr] ${gap}`}>
+      <div className={`${tile} reveal relative aspect-[3/4] max-lg:max-h-[38rem] max-lg:w-full lg:aspect-auto`}>
         <Image src={photo} alt="A client reading a message on a phone at home" fill sizes="(width >= 64rem) 32rem, 100vw" className="zoom object-cover object-top lg:object-[50%_70%]" />
         <Message className="reveal absolute top-5 left-5 w-60" />
       </div>
-      <div className="flex flex-col">
-        <Big first="How">it works</Big>
-        <ol className="mt-6 flex flex-1 flex-col divide-y divide-tab">
-          {STEPS.map(([title, text], i) => (
-            <li key={title} className="reveal flex flex-1 items-center gap-6 py-6 sm:gap-10">
-              <span aria-hidden="true" className="w-8 shrink-0 font-serif text-5xl italic sm:w-12 sm:text-7xl">{i + 1}</span>
-              <div>
-                <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h3>
-                <p className="mt-1 leading-relaxed text-muted">{text}</p>
+      <div className="flex flex-col gap-6 max-lg:pt-6">
+        <Big first="How" className="text-4xl leading-[1.08] sm:text-6xl">it works</Big>
+        <ol className="grid flex-1 gap-6 sm:grid-cols-2">
+          {STEPS.map(({ title, text, tone, picture }, i) => (
+            <li key={title} className={`${tile} reveal flex flex-col justify-between gap-6 bg-white p-3`}>
+              <div aria-hidden="true" className={`flex min-h-28 flex-1 items-center gap-4 rounded-3xl p-4 ${tone}`}>
+                <span className="w-9 shrink-0 text-center font-serif text-6xl italic">{i + 1}</span>
+                <span className="flex min-w-0 flex-1 flex-col items-end gap-2">{picture}</span>
+              </div>
+              <div className="px-3 pb-3">
+                <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">{text}</p>
               </div>
             </li>
           ))}

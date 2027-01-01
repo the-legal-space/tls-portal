@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# TLS Portal: build notes
+# Case Update: build notes
 
 Read this before writing any code. Updated 31 December 2026.
 
@@ -14,7 +14,7 @@ Goal: clients stop calling the firm to ask for updates.
 
 It is not AI, not a website product and not a full office system. Do not add those features.
 
-Product name: TLS Portal by The Legal Space. TLS Portal is a working name, so keep it in one config file.
+Product name: Case Update by The Legal Space (Oluwaseun, 1 January 2027, because it says what it does). It was TLS Portal before. Keep it in one config file, `src/config/product.ts`. The public pages show it beside the shield (`ProductLogo`).
 
 ### White label (Oluwaseun, 1 January 2027)
 
@@ -23,7 +23,7 @@ The portal plugs into any law firm's website. It is not a standalone product for
 * A client must feel they are still with their firm. Judge every client screen, link and message by that.
 * Our name shows to clients once, in the footer: "Client Portal by The Legal Space" (`ClientFooter`). No logo of ours, and nothing in the browser tab.
 * It must work with any website, whatever it was built with.
-* Lawyers and TLS staff still log in to TLS Portal itself.
+* Lawyers and TLS staff still log in to Case Update itself.
 
 How it works: each firm has a `slug`, made from its name at sign up, and its own login page at `/f/abc-chambers`. Its button opens that page, and its cases are at `/f/abc-chambers/cases`. A client sees only that firm's cases there, and nothing may show that they are with another firm. Links to a case carry the firm (`clientCasePath()`), so the login page can show the firm without saying whether the link is real. Never look the firm up from the case on a page that opens without login. Use `firmTab()` for the tab title and icon of every client page.
 
@@ -36,7 +36,8 @@ One SMS name and one WhatsApp number serve all firms, so both need a neutral nam
 * `/` is the public page for law firms and `/terms` holds the Terms. Shared parts are in `src/components/site.tsx`. It sells to lawyers, so our logo shows here. Client pages never link to it.
 * The look is his bento references: big rounded tiles in the portal's own colours. He hates empty space in cards and sections that repeat, so each section has its own layout. The top menu has "I'm a client", which opens `/client`.
 * The screens are real screenshots of the portal with the made up cases, in `src/images`. Take them again when those pages change.
-* Motion is all CSS, in `globals.css`: `enter` and `pop` play once, `reveal`, `slide`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
+* The demo film is `public/demo-wide.mp4` for laptops and `demo-tall.mp4` for phones, made from real screens, with no sound. `DemoVideo` loads it only when it is on the screen. Make it again when the post page or the client's case page changes.
+* Motion is all CSS, in `globals.css`: `enter` and `pop` play once, `marquee` keeps the ready lines moving, `reveal`, `zoom` and `play` follow the scroll. People who turn motion off see everything still.
 * Prices come from `plans.ts` and the message from `messageText()`, so they cannot go out of date.
 * Search engines are kept out while `testPayments` is true.
 * Sign up needs a tick for the Terms. We save when, and which Terms. Change `termsFrom` in `src/config/product.ts` when the Terms change. A lawyer must check the Terms before a real firm signs up.
@@ -167,7 +168,7 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 * Next.js with TypeScript, hosted on Vercel
 * Supabase for the database, login and private file storage
 * WhatsApp Cloud API, connected directly to Meta
-* Termii for SMS, sender name "TLS Portal"
+* Termii for SMS, sender name "CaseUpdate" (suggested, 11 letters at most). Ask the dev which name was sent for approval
 * One system for all firms, with each firm's data kept separate
 
 Check the current official docs for each service before writing code that uses it.
