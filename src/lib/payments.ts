@@ -8,8 +8,8 @@ import { store, type SampleFirm } from "./sample-store";
 // The only file that knows who takes the money. To connect Paystack or another company:
 //   1. checkoutPage() starts the payment with them, using payment.id as the reference, and returns their page.
 //   2. Their signed message to our server, checked first, calls settle(). Never trust the browser coming back.
-//   3. chargeSavedCard() charges the card saved from the last payment, for auto renew.
-//   4. Call /api/renew once a day. See src/app/api/renew/route.ts.
+//   3. Later, when product.autoRenew is on: chargeSavedCard() charges the card saved from the last payment, for auto renew.
+//   4. Later too: call /api/renew once a day. See src/app/api/renew/route.ts.
 //   5. Set product.testPayments to false, which closes our test page.
 
 /** Where the admin goes to pay. */
@@ -59,6 +59,7 @@ async function chargeSavedCard(payment: Payment, testFail: boolean) {
  * there is one for each end day, so a firm is never charged twice. The database enforces this too.
  */
 export async function autoRenew(firm: SampleFirm, { testFail = false } = {}) {
+  if (!product.autoRenew) return null;
   const auto = autoStanding(firm.autoRenew, store.payments.filter((p) => p.firmId === firm.id), lagosToday());
   if (!auto || auto.tried || auto.failed) return null;
   const payment: Payment = {
@@ -71,9 +72,10 @@ export async function autoRenew(firm: SampleFirm, { testFail = false } = {}) {
   return payment;
 }
 
-/** Every firm whose plan ended and has auto renew on. Safe to run more than once a day. */
+/** Does nothing while auto renew is hidden. Otherwise, every firm whose plan ended and has auto renew on. Safe to run more than once a day. */
 export async function renewDuePlans() {
   let renewed = 0, failed = 0;
+  if (!product.autoRenew) return { renewed, failed };
   for (const firm of store.firms) {
     const auto = autoStanding(firm.autoRenew, store.payments.filter((p) => p.firmId === firm.id), lagosToday());
     if (firm.status !== "approved" || !auto?.due) continue;

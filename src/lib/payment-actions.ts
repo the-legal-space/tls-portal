@@ -43,7 +43,7 @@ export async function payForPlan(_: FormState, form: FormData): Promise<FormStat
   const months = form.get("months") === "12" ? 12 : form.get("months") === "1" ? 1 : null;
   if (!plan || !months) return { error: "Pick a plan first." };
   if (standingOf(me).next) return { error: "You have already paid for your next plan." };
-  return start(me, { kind: "plan", planId: plan.id, months, credits: plan.credits, amount: planPrice(plan, months), autoRenew: form.get("autoRenew") === "yes" });
+  return start(me, { kind: "plan", planId: plan.id, months, credits: plan.credits, amount: planPrice(plan, months), autoRenew: product.autoRenew && form.get("autoRenew") === "yes" });
 }
 
 export async function buyCredits(_: FormState, form: FormData): Promise<FormState> {

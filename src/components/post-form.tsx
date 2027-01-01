@@ -5,6 +5,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { postUpdate, type PostState } from "@/lib/actions";
 import { formatDate } from "@/lib/dates";
+import { messageText } from "@/lib/message";
 import { ACCEPT, checkFiles } from "@/lib/files";
 import type { CaseRow } from "@/lib/types";
 import { costOf, count } from "@/config/plans";
@@ -211,7 +212,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
           This update uses {cost} credits. You have {count(creditsLeft)} left.
           {over > 0 && <span className="block text-danger">You need {over} more. Delete the voice note, or buy credits on the Credits page.</span>}
         </span>
-        Message to {picked?.clientName ?? "your client"}: You have a new case update from {firmName}. Tap to view.
+        Message to {picked?.clientName ?? "your client"}: {messageText(firmName, courtDate !== "" && courtDate !== picked?.nextCourtDate)}
       </p>
 
       <FormError>{state.status === "error" ? state.message : undefined}</FormError>

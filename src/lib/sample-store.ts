@@ -5,6 +5,7 @@ import { slugFor } from "./slug";
 import type { CodeRecord } from "./code-limits";
 import type { LoginTries } from "./login-limits";
 import { planOf, UPDATE_CREDITS, type PlanId } from "@/config/plans";
+import { messageText } from "./message";
 import type { AutoRenew, Payment } from "./credits";
 import { addDays, addMonthsToDay, lagosToday } from "./dates";
 import type { CaseStatus, Firm, FirmKind, FirmStatus, MessageStatus, Role } from "./types";
@@ -260,11 +261,6 @@ function build(): Store {
     });
   });
   return s;
-}
-
-/** Firm name only. Never add case details to a message. */
-export function messageText(firmName: string) {
-  return `You have a new case update from ${firmName}. Tap to view.`;
 }
 
 export function initialsOf(name: string) {

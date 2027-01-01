@@ -37,11 +37,11 @@ const PayButton = ({ pending }: { pending: boolean }) => (
   </button>
 );
 
-export function PlanForm({ now, starts, auto }: { now: PlanId | null; starts: string; auto: boolean }) {
+export function PlanForm({ now, starts, auto }: { now: PlanId | null; starts: string; /** Null hides it. */ auto: boolean | null }) {
   const [state, act, pending] = useActionState<FormState, FormData>((previous, form) => safely(payForPlan(previous, form)), {});
   const [id, setId] = useState<PlanId>(now ?? "firm");
   const [months, setMonths] = useState(1);
-  const [renews, setRenews] = useState(auto);
+  const [renews, setRenews] = useState(auto === true);
   const plan = PLANS.find((p) => p.id === id)!;
   return (
     <ActionForm act={act} className="grid gap-6">
@@ -71,7 +71,7 @@ export function PlanForm({ now, starts, auto }: { now: PlanId | null; starts: st
           </Choice>
         </div>
       </FolderCard>
-      <FolderCard tone="mint" title="3. Auto renew">
+      {auto !== null && <FolderCard tone="mint" title="3. Auto renew">
         <label className="-m-2 flex min-h-11 cursor-pointer items-start gap-4 rounded-2xl p-2">
           <input type="checkbox" name="autoRenew" value="yes" checked={renews} onChange={(e) => setRenews(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
           <span>
@@ -81,7 +81,7 @@ export function PlanForm({ now, starts, auto }: { now: PlanId | null; starts: st
             </span>
           </span>
         </label>
-      </FolderCard>
+      </FolderCard>}
       <Total amount={planPrice(plan, months)}>
         {starts} {months === 12 && `You get ${count(plan.credits)} credits every month. `}
         Credits you do not use expire, unless you renew within {LATE_DAYS} days after your plan ends.

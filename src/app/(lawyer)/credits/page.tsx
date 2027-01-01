@@ -123,7 +123,7 @@ async function Credits() {
                 <Detail label="Credits each month">{count(plan.credits)}</Detail>
                 <Detail label={canPost && state !== "late" ? "Paid until" : "Ended on"}>{formatDate(endsOn)}</Detail>
                 {state === "active" && monthEnd && (monthEnd < endsOn) && <Detail label="Next credits">{formatDate(monthEnd)}</Detail>}
-                {admin && (
+                {admin && product.autoRenew && (
                   <Detail label="Auto renew">
                     {!auto ? "Off" : auto.failed ? "Your card did not work" : "On"}
                     <span className="mt-0.5 block font-normal text-muted">

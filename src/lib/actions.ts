@@ -1,5 +1,6 @@
 "use server";
 
+import { messageText } from "./message";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { postProblem } from "./credits";
@@ -8,7 +9,7 @@ import { addDays, isRealDay, lagosToday } from "./dates";
 import { costOf } from "@/config/plans";
 import { checkFiles } from "./files";
 import { toNigerianPhone } from "./phone";
-import { messageText, store } from "./sample-store";
+import { store } from "./sample-store";
 import { lawyerSession } from "./session";
 import { STATUS_LABELS, type CaseStatus } from "./types";
 import { MAX_SECONDS, MAX_VOICE_BYTES, voiceType } from "./voice";
@@ -169,6 +170,7 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
     const problem = postProblem(state, left, credits, me.member.role === "admin");
     if (problem) return fail(problem);
     store.postedKeys.add(key);
+    const newCourt = courtDate !== "" && courtDate !== found.nextCourtDate;
     const update = { id: randomUUID(), caseId: found.id, postedBy: me.user.id, body, createdAt: now(), credits, ...(courtDate && { courtDate, courtBefore: found.nextCourtDate }) };
     store.updates.unshift(update);
     if (recording) store.voices.push({ id: randomUUID(), updateId: update.id, caseId: found.id, ...recording });
@@ -178,7 +180,7 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
     if (courtDate) found.nextCourtDate = courtDate;
     // Fake sender: saves the message and sends nothing.
     store.messages.push({
-      id: randomUUID(), updateId: update.id, clientId: client.id, text: messageText(me.firm.name), status: "queued",
+      id: randomUUID(), updateId: update.id, clientId: client.id, text: messageText(me.firm.name, newCourt), status: "queued",
     });
     store.activity.push({ at: now(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "post_update", caseId: found.id });
     revalidatePath("/", "layout");

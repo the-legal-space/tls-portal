@@ -13,7 +13,7 @@ export type PlanId = Plan["id"];
 /** A year costs 10 months, so 2 are free. */
 export const YEAR_PRICE_MONTHS = 10;
 export const EXTRA_PACKS = [2_000, 5_000, 10_000, 20_000] as const;
-/** What an update costs, with its message, reminders and login codes. */
+/** What an update costs, with its message and login codes. */
 export const UPDATE_CREDITS = 70;
 export const VOICE_UPDATE_CREDITS = 100;
 /** After a plan ends, a firm has this long to renew and keep its credits. Lawyers can still post with them. */

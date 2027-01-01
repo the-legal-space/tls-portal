@@ -29,12 +29,12 @@ How it works: each firm has a `slug`, made from its name at sign up, and its own
 
 The client phone number page has an "I am a lawyer" button to `/login`, and "I am a client" there goes back to the same firm.
 
-Needs the dev: the SMS sender name and the WhatsApp number still show one name for all firms, and a firm's own web address.
+One SMS name and one WhatsApp number serve all firms, so both need a neutral name.
 
 ## 2. Who does what
 
 * Oluwaseun: design and the app, using Claude Code.
-* The dev: WhatsApp, SMS, phone login, reminders, message record, Supabase and Vercel accounts.
+* The dev: WhatsApp, SMS, phone login, message record, Supabase and Vercel accounts.
 * Until the dev's parts are ready, use a fake sender that writes messages to the database and sends nothing.
 
 ## 3. User journey
@@ -66,7 +66,6 @@ Build:
 * Next court date
 * Documents: the lawyer uploads, the client views
 * WhatsApp message on each update, with SMS if WhatsApp fails
-* Court date reminders to the client, 3 days and 1 day before
 * Reminder to the lawyer when a case has no update for 30 days
 * Firm logo and colours
 * Client Login button for the firm's website
@@ -76,6 +75,13 @@ Do not build yet:
 * WordPress plugin
 * Client replies or chat
 * Mobile app
+* Court reminders or a calendar button
+
+### Launch lean (Oluwaseun, 1 January 2027)
+
+* No court reminders. They cost too much as we grow, and people stop reading messages when they get too many. The client gets one message for each update, and it says when there is a new court date.
+* One WhatsApp number and one SMS name for every firm.
+* After launch, if firms ask: auto renew (built, hidden by `autoRenew` in `src/config/product.ts`), a phone code when a lawyer logs in on a new device (first), and a firm's own SMS name, WhatsApp name or web address.
 
 ## 5. Screens
 
@@ -124,7 +130,7 @@ Also added on 31 December 2026: a notifications bell, a profile page and a firm 
 * When a plan ends, lawyers can post for 7 more days with the credits left. Then they cannot post. Clients always keep seeing their cases.
 * With no credits left, posting stops until an admin buys more. Only admins see prices and payments. Clients never pay us.
 * Credits are worked out from payments and updates in `src/lib/credits.ts`, never stored. Prices are always worked out on the server.
-* Auto renew (1 January 2027): an admin ticks it when paying, never ticked for them. We charge the same card, at the price they agreed, on the day the plan ends. We tell them 3 days before. If the card fails we do not try again, and they have the 7 days to pay by hand. Any admin can turn it off, and it turns off if the admin whose card it is gets removed. Needs the dev: the saved card, and calling `/api/renew` once a day with `CRON_SECRET`. In test mode, "Test auto renew" on the Credits page stands in for that day.
+* Auto renew is built but hidden until after launch. Firms pay by hand. How it works: an admin ticks it when paying, never ticked for them. We charge the same card, at the price they agreed, on the day the plan ends. We tell them 3 days before. If the card fails we do not try again, and they have the 7 days to pay by hand. Any admin can turn it off, and it turns off if the admin whose card it is gets removed. Needs the dev: the saved card, and calling `/api/renew` once a day with `CRON_SECRET`. In test mode, "Test auto renew" on the Credits page stands in for that day.
 * `src/lib/payments.ts` is the only file that knows who takes the money. `testPayments` in `src/config/product.ts` opens our own pay page, where no money moves. It must be false before a real firm uses the portal.
 * To see a firm whose plan ended, log in as `tola@harbour.test`. `ife@delta.test` is in its 7 days.
 
@@ -182,7 +188,7 @@ Client case data is privileged, and the Nigeria Data Protection Act 2023 applies
 
 1. A firm can only see its own data. Enforce this in the database with row level security, not only in the app.
 2. A client can only see cases linked to them.
-3. WhatsApp and SMS messages never contain case details. Firm name only.
+3. WhatsApp and SMS messages never contain case details. Firm name only, and that there is a court date, never the date.
 4. The link in a message does not open a case without login. Use a random ID in the link.
 5. Login codes expire in 5 minutes. Limit wrong tries and how often a code can be requested.
 6. The login page never reveals whether a phone number is registered.
@@ -209,13 +215,13 @@ One WhatsApp number serves all firms, so every message must name the firm.
 | Template | Text |
 |---|---|
 | New update | You have a new case update from {firm}. Tap to view. |
-| Court reminder | {firm}: you have a court date coming up. Tap to view. |
+| New update with a court date | You have a new case update and a court date from {firm}. Tap to view. |
 | Login code | Use Meta's standard login code format |
 
 * Login codes go by SMS first. WhatsApp is the backup (suggested).
 * Posting an update must still work if the message fails. Show the lawyer "Not delivered" with a retry button.
 * Never send the same message twice for one update.
-* If a court date changes, cancel the old reminders and set new ones.
+* The words come from `messageText()` in `src/lib/message.ts`. It may say there is a court date, but never the date.
 * New WhatsApp accounts start with a limit of 250 clients a day.
 
 ## 10. Button on the firm's website
@@ -237,9 +243,8 @@ Finish and test each step before starting the next.
 5. Client login and case page.
 6. Documents.
 7. Connect the dev's real WhatsApp and SMS.
-8. Reminders.
-9. Firm logo, colours and website button.
-10. Full test on a cheap Android phone with slow internet, then one friendly firm.
+8. Firm logo, colours and website button.
+9. Full test on a cheap Android phone with slow internet, then one friendly firm.
 
 Version 1 is done when a lawyer can post an update in under a minute, the client gets the WhatsApp message, and the client sees the right case and nothing else.
 

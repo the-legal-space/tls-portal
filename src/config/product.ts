@@ -8,6 +8,8 @@ export const product = {
   address: "",
   /** Our own pay page, where no money moves. Must be false before a real firm uses this. */
   testPayments: true,
+  /** Built, but hidden until after launch. True shows it again. Firms pay by hand for now. */
+  autoRenew: false,
   voiceMinutes: 5,
   description: "Case updates from your law firm.",
 };

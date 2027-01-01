@@ -19,7 +19,7 @@ const sections = [
   {
     icon: MessageSquareLock, tone: "sky", title: "What is in a message",
     points: [
-      "Messages carry your firm's name only. They never include case details.",
+      "Messages carry your firm's name only. They can say there is a court date, but never the date or any case details.",
       "The link in a message does not open the case by itself. The client must log in first.",
     ],
   },

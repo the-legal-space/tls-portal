@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+import { product } from "../src/config/product";
 import { renewDuePlans, settle } from "../src/lib/payments";
 import { store } from "../src/lib/sample-store";
 
@@ -10,6 +11,7 @@ const paid = () => store.payments.filter((p) => p.firmId === "delta");
 const on = { planId: "solo" as const, months: 1, credits: 7500, amount: 7500, turnedOnBy: "ife" };
 
 beforeEach(() => {
+  product.autoRenew = true;
   delta().autoRenew = null;
   store.payments = store.payments.filter((p) => !p.autoFor);
 });
@@ -39,4 +41,11 @@ test("a wrong amount is a failed payment, and it is not tried again", async () =
   store.payments.push({ ...paid()[0], id: "x", status: "waiting", paidAt: null, startsOn: null, endsOn: null, autoRenew: true, autoFor: endsOn });
   expect(settle("x", { paid: true, amount: 1 })?.status).toBe("failed");
   expect(await renewDuePlans()).toEqual({ renewed: 0, failed: 0 });
+});
+
+test("charges nobody while auto renew is hidden", async () => {
+  product.autoRenew = false;
+  delta().autoRenew = on;
+  expect(await renewDuePlans()).toEqual({ renewed: 0, failed: 0 });
+  expect(paid()).toHaveLength(1);
 });

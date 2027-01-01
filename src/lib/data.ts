@@ -377,7 +377,7 @@ export function creditsOf(firm: SampleFirm, empty = false) {
   return {
     ...standing,
     ...creditsLeft(lotsFrom(payments, dayOf), uses, today),
-    auto: autoStanding(firm.autoRenew, payments, today),
+    auto: autoStanding(product.autoRenew ? firm.autoRenew : null, payments, today),
     /** Since this month of the plan began. */
     used: standing.monthStart ? used(standing.monthStart, addDays(today, 1)) : 0,
     past: [1, 2, 3, 4, 5, 6]
