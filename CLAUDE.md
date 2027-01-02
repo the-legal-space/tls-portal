@@ -237,6 +237,16 @@ One WhatsApp number serves all firms, so every message must name the firm.
 * The words come from `messageText()` in `src/lib/message.ts`. It may say there is a court date, but never the date.
 * New WhatsApp accounts start with a limit of 250 clients a day.
 
+### SMS through Termii (built, off until the settings below exist)
+
+* `src/lib/sms.ts` is the only file that talks to Termii. Update alerts and client login codes both use it, on the `dnd` route.
+* Until WhatsApp is connected, each update goes by SMS. Then `deliverUpdate()` tries WhatsApp first and SMS if that fails.
+* Settings are environment variables, never in the code: `TERMII_API_KEY`, `TERMII_BASE_URL`, `TERMII_SENDER_ID`, `TERMII_SECRET_KEY` and `PORTAL_ADDRESS`. If one of the first three or `PORTAL_ADDRESS` is missing or wrong, nothing is sent.
+* `SMS_ONLY_TO` lists our own test phones, such as `+2348031234567`. Only `SMS_LIVE=yes` sends to everyone. Do not set it while the sample logins work.
+* A phone that gets real messages needs the real code. The sample code works only for the others.
+* Termii sends delivery reports to `/api/termii`, signed with `TERMII_SECRET_KEY`.
+* With Supabase Auth, its Send SMS hook should call `sendLoginCode()`, and the code checks in `client-actions.ts` go away.
+
 ## 10. Button on the firm's website
 
 The firm pastes one line of code. It adds a Client Login button.

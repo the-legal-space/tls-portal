@@ -5,7 +5,7 @@ export const STATUS_LABELS: Record<CaseStatus, string> = {
   concluded: "Concluded",
 };
 
-export type MessageStatus = "queued" | "delivered" | "failed" | "cancelled";
+export type MessageStatus = "queued" | "sent" | "delivered" | "failed" | "cancelled";
 
 export type Firm = { id: string; name: string; /** The firm's part of its web address. */ slug: string; initials: string; colour: string; /** Its web address, once there is one. */ logo: string | null };
 export type CaseDocument = { id: string; name: string; createdAt: string };

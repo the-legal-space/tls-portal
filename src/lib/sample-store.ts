@@ -94,7 +94,9 @@ export type SampleDocument = {
   /** Empty for the built in samples, which get a page made for them. */
   bytes: Uint8Array<ArrayBuffer> | null;
 };
-type SampleMessage = { id: string; updateId: string; clientId: string; text: string; status: MessageStatus };
+type SampleMessage = { id: string; updateId: string; clientId: string; text: string; status: MessageStatus;
+  /** Termii's number for it, to match the delivery report. */
+  providerId?: string; error?: string };
 type Activity = {
   at: string;
   firmId: string;

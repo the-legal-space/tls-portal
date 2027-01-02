@@ -2,8 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
-import { checkCode, resendCode, type CodeState } from "@/lib/client-actions";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { checkCode, openLink, resendCode, type CodeState } from "@/lib/client-actions";
 import { safely } from "@/lib/safely";
 import { darkPill, lightPill } from "./ui";
 
@@ -13,10 +13,15 @@ export function CodeForm({ linkId, sample, changeAt }: {
   changeAt?: string;
 }) {
   const [code, setCode] = useState("");
-  const [state, act, pending] = useActionState<CodeState, FormData | "resend">(
-    (previous, input) => safely(input === "resend" ? resendCode(linkId) : checkCode(linkId, previous, input)),
+  const [state, act, pending] = useActionState<CodeState, FormData | "resend" | "open">(
+    (previous, input) => safely(input === "open" ? openLink(linkId!) : input === "resend" ? resendCode(linkId) : checkCode(linkId, previous, input)),
     {},
   );
+
+  // Someone who tapped a link in a message has not asked for a code yet, so ask for them.
+  useEffect(() => {
+    if (linkId !== null) startTransition(() => act("open"));
+  }, [linkId, act]);
 
   return (
     <form

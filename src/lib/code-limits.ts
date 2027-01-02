@@ -7,7 +7,9 @@ export const MAX_TRIES = 5;
 export const MAX_CODES_AN_HOUR = 5;
 const HOUR = 60 * 60_000;
 
-export type CodeRecord = { sentAt: number; tries: number; sends: number[] };
+export type CodeRecord = { sentAt: number; tries: number; sends: number[];
+  /** The code we sent by SMS. Missing in test mode, where the sample code works. */
+  code?: string };
 
 /** The new record, or why no code can be sent yet. */
 export function sendCode(record: CodeRecord | undefined, now: number): CodeRecord | { stop: "wait" | "limit" } {
