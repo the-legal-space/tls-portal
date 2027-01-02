@@ -30,6 +30,7 @@ export default function CasePage({ params }: PageProps<"/cases/[id]">) {
 
 const MESSAGE: Record<MessageStatus, { text: string; style: string }> = {
   queued: { text: "Saved, not sent (test mode)", style: "bg-head" },
+  sent: { text: "Sent", style: "bg-head" },
   delivered: { text: "Delivered", style: "bg-mint" },
   failed: { text: "Not delivered", style: "bg-rose" },
   cancelled: { text: "Message cancelled", style: "bg-head" },

@@ -3,6 +3,7 @@
 import { messageText } from "./message";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { postProblem } from "./credits";
 import { creditsOf } from "./data";
 import { addDays, isRealDay, lagosToday } from "./dates";
@@ -11,6 +12,7 @@ import { checkFiles } from "./files";
 import { toNigerianPhone } from "./phone";
 import { store } from "./sample-store";
 import { lawyerSession } from "./session";
+import { deliverUpdate, smsReaches } from "./sms";
 import { STATUS_LABELS, type CaseStatus } from "./types";
 import { MAX_SECONDS, MAX_VOICE_BYTES, voiceType } from "./voice";
 
@@ -123,7 +125,7 @@ export async function setCaseStatus(caseId: string, status: CaseStatus): Promise
 export type PostState =
   | { status: "idle" }
   | { status: "error"; message: string }
-  | { status: "posted"; caseId: string; caseTitle: string; clientName: string; files: number; voice: boolean; credits: number };
+  | { status: "posted"; caseId: string; caseTitle: string; clientName: string; files: number; voice: boolean; /** False in test mode, where the message is only saved. */ sending: boolean; credits: number };
 
 export async function postUpdate(_: PostState, form: FormData): Promise<PostState> {
   const fail = (message: string): PostState => ({ status: "error", message });
@@ -178,14 +180,16 @@ export async function postUpdate(_: PostState, form: FormData): Promise<PostStat
       store.documents.push({ id: randomUUID(), caseId: found.id, updateId: update.id, createdAt: update.createdAt, ...file });
     }
     if (courtDate) found.nextCourtDate = courtDate;
-    // Fake sender: saves the message and sends nothing.
+    // Saved first and sent after the lawyer has their answer, so a failed SMS never blocks an update.
+    const messageId = randomUUID();
     store.messages.push({
-      id: randomUUID(), updateId: update.id, clientId: client.id, text: messageText(me.firm.name, newCourt), status: "queued",
+      id: messageId, updateId: update.id, clientId: client.id, text: messageText(me.firm.name, newCourt), status: "queued",
     });
+    after(() => deliverUpdate(messageId));
     store.activity.push({ at: now(), firmId: me.firm.id, actor: "lawyer", actorId: me.user.id, action: "post_update", caseId: found.id });
     revalidatePath("/", "layout");
   }
-  return { status: "posted", caseId: found.id, caseTitle: found.title, clientName: client.name, files: files.length, voice: voice !== null, credits };
+  return { status: "posted", caseId: found.id, caseTitle: found.title, clientName: client.name, files: files.length, voice: voice !== null, sending: smsReaches(client.phone), credits };
 }
 
 /** The lawyer who posted it, or an admin. The words stay and the credits stay used. */
@@ -213,7 +217,11 @@ export async function retryMessage(updateId: string): Promise<{ error?: string }
   const message = store.messages.find((m) => m.updateId === updateId);
   const caseId = store.updates.find((u) => u.id === updateId && !u.removedAt)?.caseId;
   if (!store.cases.some((c) => c.id === caseId && c.firmId === me.firm.id)) return { error: "We could not send this." };
-  if (message?.status === "failed") message.status = "queued";
+  if (message?.status === "failed") {
+    message.status = "queued";
+    // Waits for Termii, so the lawyer sees at once if it failed again.
+    await deliverUpdate(message.id);
+  }
   revalidatePath("/", "layout");
   return {};
 }

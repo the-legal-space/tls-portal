@@ -65,7 +65,7 @@ function Round({ firmName, today, pickedId, creditsLeft, cases, onAgain }: Props
         </p>
         <p className="mt-4 text-sm font-semibold">{state.credits} credits used</p>
         <p className="mx-auto mt-4 max-w-sm rounded-2xl bg-head px-5 py-4 text-sm">
-          Test mode. The message was saved but not sent.
+          {state.sending ? "We are sending the message now. The case page shows if it arrives." : "Test mode. The message was saved but not sent."}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button type="button" className={darkPill} onClick={onAgain}>Post another</button>
